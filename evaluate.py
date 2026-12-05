@@ -63,7 +63,8 @@ def load_models(config):
     models = {}
 
     for model_name, model_config in evaluation_config["models"].items():
-        evaluate_on = model_config["evaluate_on"]
+        # Per-model evaluate_on overrides the shared default in evaluation.evaluate_on
+        evaluate_on = model_config.get("evaluate_on", evaluation_config.get("evaluate_on"))
         model_config = model_config["model"]
         model = get_class(model_config["class"])(model_config)
 
