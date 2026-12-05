@@ -7,7 +7,7 @@ from gnn_ssl.visualization import create_visualizations
 from evaluate import load_models
 
 
-@hydra.main(config_path="config", config_name="config", version_base=None)
+@hydra.main(config_path="config", config_name="evaluate", version_base=None)
 def main(config: DictConfig):
     """Produce visualization of the model output
     Args:

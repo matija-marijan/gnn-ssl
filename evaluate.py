@@ -166,7 +166,7 @@ def _plot_histograms(df: pd.DataFrame, dataset_name: str):
         plt.savefig(f"outputs/{dataset_name}_{metric_name}.pdf")
 
 
-@hydra.main(config_path="config", config_name="config", version_base=None)
+@hydra.main(config_path="config", config_name="evaluate", version_base=None)
 def main(config: DictConfig):
     """Evaluate the model and produce histograms
     Args:

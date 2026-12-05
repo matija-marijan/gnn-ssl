@@ -142,7 +142,7 @@ def _create_loggers(training_config):
     return loggers
 
 
-@hydra.main(config_path="config", config_name="config", version_base="1.1")
+@hydra.main(config_path="config", config_name="train", version_base="1.1")
 def main(config: DictConfig):
     """Runs the training procedure using Pytorch lightning
     And tests the model with the best validation score against the test dataset. 
