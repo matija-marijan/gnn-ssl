@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+# Train and evaluate the neural models of an experiment, one run per model x seed.
+#
+# Usage:
+#   EXPERIMENT=paper_ism17_hrand__fullframe bash scripts/train_eval_neural.sh
+#   EXPERIMENT=... SEEDS="0" MODELS="gnn_gcc" bash scripts/train_eval_neural.sh
+#
+# Dataset: datasets/<EXPERIMENT before "__">/ (train/val 5m+7m, test 4m..7m).
+# Recipe:  config/train.yaml (paper, docs/SPEC.md "Training"); checked below.
+# Output:  experiments/<EXPERIMENT>/neural/
+#            train/<model>/seed<s>/   Hydra run dir, logs/, best.ckpt (relative link)
+#            eval/<model>/seed<s>/    Hydra run dir, results.csv, console log
+#            per_sample/<model>_seed<s>.csv
+#            run.log                  this script's output (appended)
+# Refuses to start if any requested train/<model>/seed<s> already exists, so
+# new seeds or models can be added to an existing experiment.
+#
+# Env:
+#   EXPERIMENT  required
+#   SEEDS       default "0 1 2 3 4"
+#   MODELS      config/model names, default the four headline models
+#   WANDB_MODE  default offline
+#   CONDA_ENV   default gnn-ssl
+set -Eeuo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
+SEEDS="${SEEDS:-0 1 2 3 4}"
+MODELS="${MODELS:-gnn_gcc gnn_slf mpnn_gcc mpnn_slf}"
+export WANDB_MODE="${WANDB_MODE:-offline}" PYTHONUNBUFFERED=1
+OUT="$EXP/neural"
+
+# --- Preflight --------------------------------------------------------------
+require_splits train_5m train_7m val_5m val_7m test_4m test_5m test_6m test_7m
+for model in $MODELS; do
+  [ -f "config/model/$model.yaml" ] || fail "Missing config/model/$model.yaml"
+  for seed in $SEEDS; do
+    [ ! -e "$OUT/train/$model/seed$seed" ] \
+      || fail "Run already exists, refusing to overwrite: $OUT/train/$model/seed$seed"
+  done
+done
+
+mkdir -p "$OUT"
+exec > >(tee -a "$OUT/run.log") 2>&1
+trap 'log "FAILED at line $LINENO: $BASH_COMMAND"' ERR
+log "EXPERIMENT=$EXPERIMENT MODELS=($MODELS) SEEDS=($SEEDS) WANDB_MODE=$WANDB_MODE"
+
+# Paper recipe guard: fails if config/train.yaml drifts from docs/SPEC.md.
+python - <<'PY' || fail "config/train.yaml does not match the paper recipe"
+from hydra import compose, initialize_config_dir
+import os
+
+with initialize_config_dir(config_dir=os.path.abspath("config"), version_base="1.1"):
+    cfg = compose(config_name="train", overrides=["+model@_here_=gnn_gcc"])
+
+expected = {
+    "training.batch_size": 32,
+    "training.learning_rate": 0.0005,
+    "training.n_epochs": 100,
+    "training.optimizer": "adam",
+    "training.use_learning_rate_scheduler": False,
+    "training.early_stopping.enabled": True,
+    "training.early_stopping.key_to_monitor": "validation_loss",
+    "training.early_stopping.patience_in_epochs": 3,
+    "targets.type": "grid",
+    "targets.loss": "l1",
+    "targets.n_points_per_axis": 25,
+    "targets.squared": False,
+    "dataset.n_input_seconds": 0.5,
+}
+for key, want in expected.items():
+    node = cfg
+    for part in key.split("."):
+        node = node[part]
+    if node != want:
+        raise SystemExit(f"{key}: expected {want!r}, got {node!r}")
+print("Paper recipe OK")
+PY
+
+# --- Runs -------------------------------------------------------------------
+# train_run <model> <seed>: trains into train/<model>/seed<s>, links best.ckpt.
+train_run() {
+  local model="$1" seed="$2"
+  local run_dir="$OUT/train/$model/seed$seed"
+  mkdir -p "$run_dir"
+  log "TRAIN $model seed $seed -> $run_dir"
+  python train.py --config-name train \
+    "+model@_here_=$model" \
+    "training.seed=$seed" \
+    "+training.wandb.enabled=true" \
+    "+training.wandb.project=GNN-SSL" \
+    "+training.wandb.run_name=${EXPERIMENT}_${model}_seed${seed}" \
+    "+training.wandb.log_model=false" \
+    "hydra.run.dir=$run_dir" "hydra.job.chdir=True" \
+    2>&1 | tee "$run_dir/train_console.log"
+
+  # ModelCheckpoint keeps one weights-*.ckpt (best validation_loss) besides last.ckpt.
+  local best
+  best="$(cd "$run_dir" && find logs/lightning_logs -type f -name 'weights-*.ckpt' \
+    -printf '%T@ %p\n' | sort -n | tail -1 | cut -d' ' -f2-)"
+  [ -n "$best" ] || fail "No weights-*.ckpt under $run_dir/logs/lightning_logs"
+  ln -sfn "$best" "$run_dir/best.ckpt"
+  log "best.ckpt -> $best"
+}
+
+for model in $MODELS; do
+  key="$(printf '%s' "$model" | tr '[:lower:]' '[:upper:]')"
+  for seed in $SEEDS; do
+    train_run "$model" "$seed"
+    run_eval "$OUT/eval/$model/seed$seed" "$OUT/per_sample/${model}_seed$seed.csv" \
+      "$model/seed$seed" "$key" "$model" "$OUT/train/$model/seed$seed/best.ckpt" "$seed"
+  done
+done
+
+log "Done. Per-sample results: $OUT/per_sample"

@@ -1,0 +1,151 @@
+#!/usr/bin/env bash
+# Generate a dataset with the fork SYDRA from config/<CONFIG>.yaml.
+#
+# Usage:
+#   CONFIG=sydra_paper_ism17_hrand VCTK_SRC=<VCTK wav48_silence_trimmed dir> \
+#     bash scripts/generate_dataset.sh
+#
+# Output: datasets/<CONFIG without "sydra_">/ with the splits in SPLITS below,
+# plus logs/<n>m/ (Hydra: resolved config + main.log) per generation run.
+# Refuses to overwrite an existing dataset. Names and values: docs/SPEC.md.
+#
+# Env:
+#   CONFIG     required, a config/sydra_*.yaml name (without .yaml)
+#   VCTK_SRC   required, VCTK wav48_silence_trimmed dir
+#   CONDA_ENV  default gnn-ssl
+set -Eeuo pipefail
+
+# --- Splits (paper sizes) ---------------------------------------------------
+# One line per SYDRA run: "<n_mics> <n_samples> <split>:<start>:<end> ...".
+# Ranges are end-exclusive and must cover 0..n_samples exactly once.
+# For a smaller dataset, edit these lines (or use a copy under local/).
+SPLITS=(
+  "5 12500 train_5m:0:7500 val_5m:7500:10000 test_5m:10000:12500"
+  "7 12500 train_7m:0:7500 val_7m:7500:10000 test_7m:10000:12500"
+  "4 2500 test_4m:0:2500"
+  "6 2500 test_6m:0:2500"
+)
+# ----------------------------------------------------------------------------
+
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+: "${CONFIG:?Set CONFIG, e.g. CONFIG=sydra_paper_ism17_hrand}"
+: "${VCTK_SRC:?Set VCTK_SRC to the VCTK wav48_silence_trimmed dir}"
+CONDA_ENV="${CONDA_ENV:-gnn-ssl}"
+
+NAME="${CONFIG#sydra_}"
+CONFIG_DIR="$REPO/config"
+SYDRA_DIR="$REPO/sydra"
+DATA="$REPO/datasets/$NAME"
+DATA_RAW="$DATA/raw"
+
+fail() { echo "ERROR: $*" >&2; exit 1; }
+
+[ "$NAME" != "$CONFIG" ] || fail "CONFIG must start with sydra_: $CONFIG"
+[ -f "$CONFIG_DIR/$CONFIG.yaml" ] || fail "Missing config: $CONFIG_DIR/$CONFIG.yaml"
+[ -d "$VCTK_SRC" ] || fail "Missing VCTK source dir: $VCTK_SRC"
+[ ! -e "$DATA" ] || fail "Dataset already exists, refusing to overwrite: $DATA"
+if grep -q "TRIM SIGNALS TO TARGET DURATION" "$SYDRA_DIR/sydra/generate_dataset.py"; then
+  fail "Fork SYDRA still contains generation-time trimming"
+fi
+
+source "$(conda info --base)/etc/profile.d/conda.sh"
+conda activate "$CONDA_ENV"
+export HYDRA_FULL_ERROR=1
+
+# Preflight: reference values, and the name's tags (SPEC.md naming scheme)
+# must match the config.
+python - "$CONFIG_DIR/$CONFIG.yaml" "$NAME" <<'PY'
+import sys
+
+import yaml
+
+config_path, name = sys.argv[1:3]
+config = yaml.safe_load(open(config_path))
+
+reference = {
+    "use_reflectivity_biased_sampling": False,
+    "rt60": [0.3, 0.6],
+    "signal_duration_in_seconds": 1,
+    "n_jobs": 1,
+    "random_seed": 0,
+    "acoustic_simulator": "pyroomacoustics",
+}
+# Tags this generator can produce. RT60 is always Eyring (fork pyroomasync),
+# and max_order is hardcoded to 17 (pyroomasync room.py), so "sabine" and
+# "ismauto" would mislabel the data.
+tags = {
+    "ism17": ("ism_order", 17),
+    "hrand": ("default_device_height", None),
+    "h1": ("default_device_height", 1),
+}
+
+prefix, *name_tags = name.split("_")
+if prefix != "paper":
+    raise SystemExit(f"Dataset name must start with paper_: {name}")
+unknown = [t for t in name_tags if t not in tags]
+if unknown:
+    raise SystemExit(f"Unsupported tags in {name}: {unknown} (known: {list(tags)})")
+
+expected = dict(reference)
+for tag in name_tags:
+    key, value = tags[tag]
+    if key in expected and expected[key] != value:
+        raise SystemExit(f"Conflicting tags for {key} in {name}")
+    expected[key] = value
+if "ism_order" not in expected or "default_device_height" not in expected:
+    raise SystemExit(f"{name} needs an ISM-order tag and a height tag")
+
+for key, want in expected.items():
+    got = config.get(key)
+    if got != want:
+        raise SystemExit(f"{key}: expected {want!r} for {name}, got {got!r}")
+print(f"Config preflight OK: {name}")
+PY
+
+echo "=== $NAME -> $DATA ==="
+mkdir -p "$DATA/logs" "$DATA_RAW"
+
+for line in "${SPLITS[@]}"; do
+  read -r n_mics n_samples splits <<< "$line"
+  echo "=== generating ${n_mics}m: n_samples=$n_samples ==="
+  (
+    cd "$SYDRA_DIR"
+    python main.py \
+      --config-path "$CONFIG_DIR" \
+      --config-name "$CONFIG" \
+      "dataset_dir=$DATA_RAW/${n_mics}m" \
+      "n_samples=$n_samples" \
+      "mics.n_mics=$n_mics" \
+      "sources.speech_signals_dir=$VCTK_SRC" \
+      "hydra.run.dir=$DATA/logs/${n_mics}m"
+  )
+done
+
+echo "=== splits ==="
+for line in "${SPLITS[@]}"; do
+  read -r n_mics n_samples splits <<< "$line"
+  split_args=()
+  for s in $splits; do split_args+=(--split "$s"); done
+  # Moves samples into $DATA/<split>/ and removes $DATA_RAW/<n>m.
+  python "$REPO/scripts/split_dataset.py" \
+    --src "$DATA_RAW/${n_mics}m" --dst "$DATA" "${split_args[@]}"
+done
+rmdir "$DATA_RAW"
+
+echo "=== check ==="
+python - "$DATA" "${SPLITS[@]}" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+for line in sys.argv[2:]:
+    for split in line.split()[2:]:
+        name, start, end = split.split(":")
+        n = len(json.loads((root / name / "metadata.json").read_text()))
+        want = int(end) - int(start)
+        assert n == want, f"{name}: expected {want}, got {n}"
+        print(f"{name}: {n} samples")
+PY
+
+echo "Dataset generation complete: $DATA"

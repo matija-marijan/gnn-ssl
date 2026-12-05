@@ -1,0 +1,287 @@
+#!/usr/bin/env python
+"""Tables and Fig. 2-style bar plot for one experiment.
+
+Usage:
+    python scripts/analyze.py <experiment>     # e.g. paper_ism17_hrand__fullframe
+
+Reads experiments/<experiment>/{baselines,neural}/per_sample/*.csv (written by
+eval_baselines.sh and train_eval_neural.sh); either may be missing. Writes:
+    tables/main_results.{csv,md}       mean L2 error per model x test set
+    tables/per_seed_means.csv          one row per model x test set x seed
+    tables/paired_vs_baselines.csv     per-sample neural - baseline, per seed
+    tables/paired_vs_baselines_summary.csv
+    figures/fig2_results.png
+Only the headline models in MODELS are tabulated; other models found in the
+CSVs (e.g. readout ablations) are listed and ignored.
+"""
+
+import sys
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+
+REPO = Path(__file__).resolve().parents[1]
+
+DATASETS = ["test_4m", "test_5m", "test_6m", "test_7m"]
+DATASET_LABELS = {d: f"{d[5]} mics" for d in DATASETS}
+BASELINES = ["TDOA", "SLF"]
+NEURAL = ["GNN_GCC", "GNN_SLF", "MPNN_GCC", "MPNN_SLF"]
+MODELS = BASELINES + NEURAL
+MODEL_LABELS = {m: m.replace("_", "-") for m in MODELS}
+COLORS = {
+    "TDOA": "#8ecae6",
+    "SLF": "#90be6d",
+    "GNN_GCC": "#dd8452",
+    "GNN_SLF": "#f4a261",
+    "MPNN_GCC": "#9467bd",
+    "MPNN_SLF": "#cdb4db",
+}
+
+# Approximate plot-read values from Fig. 2 of Grinstein et al. (2023); the
+# 0.75 m GNN-GCC point at 4 mics is stated in the text. The paper has no MPNN.
+PAPER_TARGETS = {
+    "TDOA": [0.90, 0.83, 0.80, 0.57],
+    "SLF": [0.60, 0.36, 0.33, 0.28],
+    "GNN_GCC": [0.75, 0.65, 0.55, 0.50],
+    "GNN_SLF": [0.47, 0.29, 0.26, 0.23],
+}
+
+
+def load_per_sample(exp):
+    dirs = [exp / "baselines" / "per_sample", exp / "neural" / "per_sample"]
+    frames = []
+    for directory in dirs:
+        for path in sorted(directory.glob("*.csv")):
+            frame = pd.read_csv(path)
+            frame = frame.drop(columns=[c for c in frame.columns if c.startswith("Unnamed")])
+            if "seed" not in frame:  # older baseline CSVs have no seed column
+                frame["seed"] = pd.NA
+            frame["source_file"] = f"{directory.parent.name}/{path.name}"
+            frames.append(frame)
+    if not frames:
+        raise SystemExit(f"No per-sample CSVs in {dirs[0]} or {dirs[1]}")
+
+    results = pd.concat(frames, ignore_index=True)
+    missing = set(DATASETS) - set(results["dataset"])
+    if missing:
+        raise SystemExit(f"Missing test sets: {sorted(missing)}")
+
+    ignored = sorted(set(results["model"]) - set(MODELS))
+    if ignored:
+        print(f"Ignored (not headline models): {ignored}")
+    results = results[results["model"].isin(MODELS)].copy()
+    models = [m for m in MODELS if m in set(results["model"])]
+
+    results["dataset"] = pd.Categorical(results["dataset"], categories=DATASETS, ordered=True)
+    results["model"] = pd.Categorical(results["model"], categories=models, ordered=True)
+    results["seed"] = pd.to_numeric(results["seed"], errors="coerce").astype("Int64")
+    return results, models
+
+
+def make_tables(results, tables):
+    per_seed = (
+        results.groupby(["model", "dataset", "seed"], observed=True, dropna=False)["value"]
+        .agg(n="size", mean="mean", median="median", sample_std="std")
+        .reset_index()
+    )
+
+    grouped = per_seed.groupby(["model", "dataset"], observed=True)
+    main_results = grouped["mean"].agg(
+        n_seeds="count",
+        mean_error="mean",
+        seed_std="std",
+        min_seed_mean="min",
+        max_seed_mean="max",
+        median_seed_mean="median",
+    ).reset_index()
+    main_results = main_results.merge(
+        grouped["n"].max().rename("n_per_seed").reset_index(), on=["model", "dataset"])
+    main_results = main_results.merge(
+        grouped["sample_std"].mean().rename("mean_sample_std").reset_index(),
+        on=["model", "dataset"])
+
+    main_results["paper_target"] = [
+        PAPER_TARGETS[m][DATASETS.index(d)] if m in PAPER_TARGETS else np.nan
+        for m, d in zip(main_results["model"], main_results["dataset"])
+    ]
+    main_results["ratio_to_paper"] = main_results["mean_error"] / main_results["paper_target"]
+    main_results = main_results.sort_values(["model", "dataset"]).reset_index(drop=True)
+
+    per_seed = per_seed.sort_values(["model", "dataset", "seed"], na_position="last")
+    per_seed_out = per_seed.copy()
+    per_seed_out["seed"] = per_seed_out["seed"].astype("object")
+    per_seed_out.loc[per_seed_out["seed"].isna(), "seed"] = ""
+
+    per_seed_out.to_csv(tables / "per_seed_means.csv", index=False)
+    main_results.to_csv(tables / "main_results.csv", index=False)
+    return main_results
+
+
+def write_markdown(main_results, models, tables):
+    n_per_set = sorted(main_results["n_per_seed"].unique())
+    n_text = ", ".join(f"{n:,}" for n in n_per_set)
+    neural = [m for m in models if m in NEURAL]
+    n_seeds = sorted(main_results[main_results["model"].isin(neural)]["n_seeds"].unique())
+
+    lines = [
+        "# Main results",
+        "",
+        f"Mean L2 localization error in meters. Each cell is one test set with {n_text} samples.",
+        "",
+    ]
+    if neural:
+        seeds_text = "/".join(str(n) for n in n_seeds)
+        lines += [
+            f"Neural rows show the mean of the {seeds_text} seed-level means; `±` is the "
+            "standard deviation across seeds (`ddof=1`).",
+            "",
+        ]
+    lines += [
+        "TDOA and SLF are single runs.",
+        "",
+        "| Method | 4 mics | 5 mics | 6 mics | 7 mics |",
+        "|---|---:|---:|---:|---:|",
+    ]
+    for model in models:
+        sub = main_results[main_results["model"] == model].set_index("dataset")
+        cells = []
+        for dataset in DATASETS:
+            row = sub.loc[dataset]
+            if model in NEURAL and row["n_seeds"] > 1:
+                cells.append(f"{row['mean_error']:.3f} ± {row['seed_std']:.3f}")
+            else:
+                cells.append(f"{row['mean_error']:.3f}")
+        lines.append(f"| {MODEL_LABELS[model]} | " + " | ".join(cells) + " |")
+
+    lines += [
+        "",
+        "## Paper targets (Fig. 2, approximate plot-read)",
+        "",
+        "| Method | 4 mics | 5 mics | 6 mics | 7 mics |",
+        "|---|---:|---:|---:|---:|",
+    ]
+    for model in models:
+        cells = [f"{v:.2f}" for v in PAPER_TARGETS[model]] if model in PAPER_TARGETS else ["—"] * 4
+        lines.append(f"| {MODEL_LABELS[model]} | " + " | ".join(cells) + " |")
+    lines += [
+        "",
+        "The paper has no MPNN models. `ratio_to_paper` is in `main_results.csv`.",
+        "",
+    ]
+    (tables / "main_results.md").write_text("\n".join(lines))
+
+
+def write_paired(results, tables):
+    baselines = results[results["model"].isin(BASELINES)][
+        ["model", "dataset", "sample_idx", "value"]
+    ].rename(columns={"model": "baseline", "value": "baseline_value"})
+    neural = results[results["model"].isin(NEURAL)][
+        ["model", "seed", "dataset", "sample_idx", "value"]
+    ].rename(columns={"value": "model_value"})
+    if baselines.empty or neural.empty:
+        return
+
+    paired = neural.merge(baselines, on=["dataset", "sample_idx"], how="inner")
+    paired["difference"] = paired["model_value"] - paired["baseline_value"]
+    paired["model_better"] = paired["difference"] < 0
+    paired["model"] = paired["model"].astype(str)
+    paired["baseline"] = paired["baseline"].astype(str)
+
+    paired = (
+        paired.groupby(["model", "seed", "baseline", "dataset"], observed=True, dropna=False)
+        .agg(
+            n_pairs=("difference", "size"),
+            mean_diff=("difference", "mean"),
+            std_diff=("difference", "std"),
+            better_frac=("model_better", "mean"),
+        )
+        .reset_index()
+    )
+    paired["se"] = paired["std_diff"] / np.sqrt(paired["n_pairs"])
+    paired["ci95_low"] = paired["mean_diff"] - 1.96 * paired["se"]
+    paired["ci95_high"] = paired["mean_diff"] + 1.96 * paired["se"]
+    paired = paired.sort_values(["model", "baseline", "dataset", "seed"])
+    paired.to_csv(tables / "paired_vs_baselines.csv", index=False)
+
+    summary = (
+        paired.groupby(["model", "baseline", "dataset"], observed=True)
+        .agg(
+            n_seeds=("seed", "nunique"),
+            mean_diff=("mean_diff", "mean"),
+            min_seed_mean_diff=("mean_diff", "min"),
+            max_seed_mean_diff=("mean_diff", "max"),
+            mean_better_frac=("better_frac", "mean"),
+        )
+        .reset_index()
+        .sort_values(["model", "baseline", "dataset"])
+    )
+    summary.to_csv(tables / "paired_vs_baselines_summary.csv", index=False)
+
+
+def plot(main_results, models, figures):
+    figure, axis = plt.subplots(figsize=(10.0, 4.8))
+    x = np.arange(len(DATASETS)) * 1.2
+    width = 0.16
+    offsets = (np.arange(len(models)) - (len(models) - 1) / 2) * width
+
+    for offset, model in zip(offsets, models):
+        sub = main_results[main_results["model"] == model].set_index("dataset").reindex(DATASETS)
+        errors = sub["seed_std"].fillna(0.0).to_numpy(float) if model in NEURAL else None
+        axis.bar(
+            x + offset,
+            sub["mean_error"].to_numpy(float),
+            width,
+            yerr=errors,
+            capsize=4,
+            error_kw={"elinewidth": 0.6, "capthick": 0.6},
+            color=COLORS[model],
+            edgecolor="black",
+            linewidth=0.4,
+            label=MODEL_LABELS[model],
+        )
+
+    axis.set_xticks(x, [DATASET_LABELS[d] for d in DATASETS])
+    axis.set_xlabel("Number of microphones")
+    axis.set_ylabel("Mean L2 error (m)")
+    axis.set_title("Source localization error")
+    axis.set_ylim(0, main_results["mean_error"].max() + 0.30)
+    axis.grid(axis="y", linestyle=":", alpha=0.6)
+    axis.set_axisbelow(True)
+    axis.legend(ncol=2, frameon=False)
+    figure.tight_layout()
+    figure.savefig(figures / "fig2_results.png", dpi=200, bbox_inches="tight")
+    plt.close(figure)
+
+
+def main():
+    if len(sys.argv) != 2:
+        raise SystemExit(__doc__)
+    exp = REPO / "experiments" / sys.argv[1]
+    if not exp.is_dir():
+        raise SystemExit(f"Missing experiment: {exp}")
+    tables, figures = exp / "tables", exp / "figures"
+    tables.mkdir(exist_ok=True)
+    figures.mkdir(exist_ok=True)
+
+    results, models = load_per_sample(exp)
+    main_results = make_tables(results, tables)
+    write_markdown(main_results, models, tables)
+    write_paired(results, tables)
+    plot(main_results, models, figures)
+
+    print(f"Loaded {len(results)} per-sample rows; models: {models}")
+    print(f"Tables:  {tables}")
+    print(f"Figure:  {figures / 'fig2_results.png'}")
+    print()
+    print((tables / "main_results.md").read_text())
+
+
+if __name__ == "__main__":
+    main()
