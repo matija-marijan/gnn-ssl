@@ -2,7 +2,7 @@
 #
 #   DATA_ROOT=<dataset dir> python evaluate.py --config-name evaluate \
 #     "+model@evaluation.models.GNN_GCC=gnn_gcc" \
-#     "inputs_eval.checkpoint_paths.GNN_GCC=<run_dir>/best.ckpt"
+#     "+inputs_eval.checkpoint_paths.GNN_GCC=<run_dir>/best.ckpt"
 #
 # Controls (TDOA, SLF) need no checkpoint:
 #     "+model@evaluation.models.TDOA=tdoa_least_squares"
