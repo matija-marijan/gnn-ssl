@@ -1,0 +1,48 @@
+# Paper training recipe (docs/SPEC.md, "Training"). The model is chosen per call:
+#   DATA_ROOT=<dataset dir> python train.py --config-name train +model@_here_=gnn_gcc
+defaults:
+  - _self_
+  - dataset
+  - features
+  - targets
+
+class: gnn_ssl.trainers.base.BaseTrainer
+
+# Paper §5.2: Adam, LR 5e-4, batch 32, ≤ 100 epochs, early stopping patience 3, no scheduler.
+training:
+  seed: 0
+  batch_size: 32
+  n_epochs: 100
+  learning_rate: 0.0005
+  use_learning_rate_scheduler: false
+  n_workers: 4
+  multi_gpu: false
+  multi_gpu_strategy: ddp
+  check_val_every_n_epoch: 1
+  log_step: 50
+
+  optimizer: adam
+  betas: [0.9, 0.999]
+
+  progress_bar_type: tqdm
+  progress_bar_refresh_rate: 1
+
+  early_stopping:
+    enabled: true
+    key_to_monitor: validation_loss
+    min_delta: 0
+    patience_in_epochs: 3
+
+  transfer_learning: false
+
+inputs_train:
+  dataset_paths:
+    training:
+      - ${oc.env:DATA_ROOT}/train_5m
+      - ${oc.env:DATA_ROOT}/train_7m
+    validation:
+      - ${oc.env:DATA_ROOT}/val_5m
+      - ${oc.env:DATA_ROOT}/val_7m
+    test:
+      - ${oc.env:DATA_ROOT}/test_5m
+  checkpoint_path: null

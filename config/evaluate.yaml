@@ -1,0 +1,36 @@
+# Generic evaluation config: one model per call, chosen on the command line.
+#
+#   DATA_ROOT=<dataset dir> python evaluate.py --config-name evaluate \
+#     "+model@evaluation.models.GNN_GCC=gnn_gcc" \
+#     "inputs_eval.checkpoint_paths.GNN_GCC=<run_dir>/best.ckpt"
+#
+# Controls (TDOA, SLF) need no checkpoint:
+#     "+model@evaluation.models.TDOA=tdoa_least_squares"
+#
+# Only list one trained model per call: evaluate.py builds every model under
+# evaluation.models but loads checkpoints only for keys in checkpoint_paths,
+# so extra networks would be scored with untrained weights.
+defaults:
+  - _self_
+  - dataset
+  - features
+  - targets
+
+evaluation:
+  metrics:
+    l2:
+      class: gnn_ssl.metrics.SourceDistance
+
+  # Default test sets for every model; a model may override with its own evaluate_on.
+  evaluate_on: [test_4m, test_5m, test_6m, test_7m]
+  models: {}
+
+  batch_size: 32
+
+inputs_eval:
+  dataset_paths:
+    test_4m: ${oc.env:DATA_ROOT}/test_4m
+    test_5m: ${oc.env:DATA_ROOT}/test_5m
+    test_6m: ${oc.env:DATA_ROOT}/test_6m
+    test_7m: ${oc.env:DATA_ROOT}/test_7m
+  checkpoint_paths: {}
