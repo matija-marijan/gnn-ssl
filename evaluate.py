@@ -1,3 +1,5 @@
+import random
+
 import matplotlib.pyplot as plt
 import hydra
 import pandas as pd
@@ -49,6 +51,14 @@ def _evaluate_dataset(dataset_name: str, config: DictConfig, models: dict, metri
         model_name: model["model"] for model_name, model in models.items()
         if dataset_name in model["evaluate_on"]
     }
+
+    # Deterministic 0.5 s crop: the loader crops with Python's `random`, which each
+    # DataLoader worker seeds from the torch RNG. Reseeding here makes the crops of
+    # this test set independent of run, model and dataset order.
+    seed = config["evaluation"].get("seed")
+    if seed is not None:
+        random.seed(seed)
+        torch.manual_seed(seed)
 
     metrics = _compute_metrics(dataset_name, dataset, models, metrics)
 

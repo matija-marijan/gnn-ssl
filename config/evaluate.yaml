@@ -27,6 +27,10 @@ evaluation:
 
   batch_size: 32
 
+  # Seeds the random 0.5 s crop per test set (same crops for every model and run).
+  # null = unseeded (all evals before 2026-12-06).
+  seed: 0
+
 inputs_eval:
   dataset_paths:
     test_4m: ${oc.env:DATA_ROOT}/test_4m
