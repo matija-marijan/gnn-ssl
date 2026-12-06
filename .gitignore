@@ -1,6 +1,7 @@
 logs*/
 runs/
 .vscode
+datasets/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
@@ -146,9 +147,6 @@ tests/temp
 outputs/
 *.png
 
-config/inputs_train.yaml
-config/inputs_eval.yaml
-
 *.o*
 *.e*
 
@@ -156,3 +154,16 @@ config/inputs_eval.yaml
 *.csv
 *.pickle
 *.json
+
+# Generated data and results (local per machine)
+experiments/
+*.ckpt
+
+# Local working notes (not tracked)
+docs/
+
+# Throwaway configs; readout-ablation configs and analysis (untracked until re-run)
+config/local/
+config/model/mpnn_*_encoded.yaml
+config/model/mpnn_*_none.yaml
+scripts/analyze_ablation_readout.py
