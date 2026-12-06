@@ -19,6 +19,7 @@
 #   TAGS       pipeline tags, default "dftfull" -> experiment <DATASET>__<TAGS>
 #   VCTK_SRC   VCTK wav48_silence_trimmed dir (generate stage); default set below
 #   STAGES     default "generate baselines neural analyze"
+#   N_JOBS     SYDRA workers for the generate stage (default 1; same data for any value)
 #   SEEDS, MODELS, WANDB_MODE, CONDA_ENV   passed to the stage scripts
 # Log: experiments/<experiment>/run_experiment.log (appended); the stages
 # keep their own logs too.

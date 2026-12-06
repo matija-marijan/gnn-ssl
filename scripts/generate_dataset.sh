@@ -13,6 +13,8 @@
 # Env:
 #   CONFIG     required, a sydra_*.yaml name (without .yaml) in config/ or config/sydra/
 #   VCTK_SRC   required, VCTK wav48_silence_trimmed dir
+#   N_JOBS     parallel SYDRA workers, default 1. The dataset is identical for any
+#              value (per-sample seeding in fork SYDRA); only speed and RAM change.
 #   CONDA_ENV  default gnn-ssl
 set -Eeuo pipefail
 
@@ -32,6 +34,7 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 : "${CONFIG:?Set CONFIG, e.g. CONFIG=sydra_paper_eyring_ism17_hrand}"
 : "${VCTK_SRC:?Set VCTK_SRC to the VCTK wav48_silence_trimmed dir}"
 CONDA_ENV="${CONDA_ENV:-gnn-ssl}"
+N_JOBS="${N_JOBS:-1}"
 
 NAME="${CONFIG#sydra_}"
 SYDRA_DIR="$REPO/sydra"
@@ -74,7 +77,6 @@ reference = {
     "use_reflectivity_biased_sampling": False,
     "rt60": [0.3, 0.6],
     "signal_duration_in_seconds": 1,
-    "n_jobs": 1,
     "random_seed": 0,
     "acoustic_simulator": "pyroomacoustics",
 }
@@ -129,6 +131,7 @@ for line in "${SPLITS[@]}"; do
       "dataset_dir=$DATA_RAW/${n_mics}m" \
       "n_samples=$n_samples" \
       "mics.n_mics=$n_mics" \
+      "n_jobs=$N_JOBS" \
       "sources.speech_signals_dir=$VCTK_SRC" \
       "hydra.run.dir=$DATA/logs/${n_mics}m"
   )
