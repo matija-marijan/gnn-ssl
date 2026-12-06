@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Generate a dataset with the fork SYDRA from config/<CONFIG>.yaml
-# (or config/sydra/<CONFIG>.yaml: untracked variant configs).
+# or config/sydra/<CONFIG>.yaml (the 2x2x2 grid).
 #
 # Usage:
 #   CONFIG=sydra_paper_eyring_ism17_hrand VCTK_SRC=<VCTK wav48_silence_trimmed dir> \
@@ -41,7 +41,7 @@ DATA_RAW="$DATA/raw"
 fail() { echo "ERROR: $*" >&2; exit 1; }
 
 [ "$NAME" != "$CONFIG" ] || fail "CONFIG must start with sydra_: $CONFIG"
-# Config location: config/ (reference) or config/sydra/ (variants), not both
+# Config location: config/ or config/sydra/, not both
 CONFIG_DIR=""
 for d in "$REPO/config" "$REPO/config/sydra"; do
   if [ -f "$d/$CONFIG.yaml" ]; then
