@@ -1,0 +1,59 @@
+# Dataset paper_sabine_ism17_hrand: acoustics 2x2 cell; reference with Sabine absorption and ISM order 17.
+# Used with per-run overrides: dataset_dir, n_samples, mics.n_mics,
+# sources.speech_signals_dir (VCTK root, set by the generation script).
+#
+# Key points:
+#   - fork SYDRA reads VCTK .flac directly; no .wav symlinks needed
+#   - generation-time trim is removed in fork SYDRA commit afe9102
+#   - loader performs the random 0.5 s crop via config/dataset.yaml
+#   - rt60_formula: RT60 -> absorption (fork pyroomasync room.py), eyring | sabine
+#   - ism_order: 17, or null = auto order from RT60 and room size
+#     (pyroomacoustics inverse_sabine rule; same for eyring and sabine)
+#   - use_reflectivity_biased_sampling stays false (fixed-RT60 mode)
+# Naming and every value's source: docs/SPEC.md
+
+dataset_dir: ???
+n_samples: ???
+
+mics:
+  n_mics: 5                    # overridden per generation run
+  mic_coordinates: null
+  mic_type: single
+  n_array: 1                   # unused for mic_type: single
+  radius_in_meters: [0.02, 0.07]  # unused for mic_type: single
+  phi: [0, 6.28]               # unused for mic_type: single
+  mic_delay_ranges: null
+  mic_gain_ranges: null
+  mic_sampling_rate_offsets: null
+  snr_in_db: 30
+
+sources:
+  source_coordinates: null
+  speech_signals_dir: ???       # VCTK root, passed by the generation script
+  n_sources: 1
+  moving: false
+  n_trajectory_points: 156
+
+n_interferers: 0
+interferers_snr_range: [-5, 30]
+
+room_dims: [[3, 6], [3, 6], [2, 4]]
+use_reflectivity_biased_sampling: false
+anechoic: false
+rt60: [0.3, 0.6]
+rt60_formula: sabine
+
+base_sampling_rate: 16000
+signal_duration_in_seconds: 1
+min_wall_distance: 0.5
+min_mic_source_dist: 0.5
+mask_delay: true
+ism_order: 17
+n_jobs: 1
+random_seed: 0
+
+default_device_height: null
+anechoic_dataset_dir: null
+
+metadata_format: json
+acoustic_simulator: pyroomacoustics

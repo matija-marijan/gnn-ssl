@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Generate a dataset with the fork SYDRA from config/<CONFIG>.yaml.
+# Generate a dataset with the fork SYDRA from config/<CONFIG>.yaml
+# (or config/sydra/<CONFIG>.yaml: untracked variant configs).
 #
 # Usage:
 #   CONFIG=sydra_paper_eyring_ism17_hrand VCTK_SRC=<VCTK wav48_silence_trimmed dir> \
@@ -10,7 +11,7 @@
 # Refuses to overwrite an existing dataset. Names and values: docs/SPEC.md.
 #
 # Env:
-#   CONFIG     required, a config/sydra_*.yaml name (without .yaml)
+#   CONFIG     required, a sydra_*.yaml name (without .yaml) in config/ or config/sydra/
 #   VCTK_SRC   required, VCTK wav48_silence_trimmed dir
 #   CONDA_ENV  default gnn-ssl
 set -Eeuo pipefail
@@ -33,7 +34,6 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONDA_ENV="${CONDA_ENV:-gnn-ssl}"
 
 NAME="${CONFIG#sydra_}"
-CONFIG_DIR="$REPO/config"
 SYDRA_DIR="$REPO/sydra"
 DATA="$REPO/datasets/$NAME"
 DATA_RAW="$DATA/raw"
@@ -41,7 +41,15 @@ DATA_RAW="$DATA/raw"
 fail() { echo "ERROR: $*" >&2; exit 1; }
 
 [ "$NAME" != "$CONFIG" ] || fail "CONFIG must start with sydra_: $CONFIG"
-[ -f "$CONFIG_DIR/$CONFIG.yaml" ] || fail "Missing config: $CONFIG_DIR/$CONFIG.yaml"
+# Config location: config/ (reference) or config/sydra/ (variants), not both
+CONFIG_DIR=""
+for d in "$REPO/config" "$REPO/config/sydra"; do
+  if [ -f "$d/$CONFIG.yaml" ]; then
+    [ -z "$CONFIG_DIR" ] || fail "$CONFIG.yaml exists in both config/ and config/sydra/"
+    CONFIG_DIR="$d"
+  fi
+done
+[ -n "$CONFIG_DIR" ] || fail "Missing config: $CONFIG.yaml in config/ or config/sydra/"
 [ -d "$VCTK_SRC" ] || fail "Missing VCTK source dir: $VCTK_SRC"
 [ ! -e "$DATA" ] || fail "Dataset already exists, refusing to overwrite: $DATA"
 if grep -q "TRIM SIGNALS TO TARGET DURATION" "$SYDRA_DIR/sydra/generate_dataset.py"; then

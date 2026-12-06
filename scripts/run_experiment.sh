@@ -15,7 +15,7 @@
 # finish or remove it by hand.
 #
 # Env:
-#   DATASET    dataset name (config/sydra_<DATASET>.yaml); default set below
+#   DATASET    dataset name (config/[sydra/]sydra_<DATASET>.yaml); default set below
 #   TAGS       pipeline tags, default "fullframe" -> experiment <DATASET>__<TAGS>
 #   VCTK_SRC   VCTK wav48_silence_trimmed dir (generate stage); default set below
 #   STAGES     default "generate baselines neural analyze"
@@ -45,7 +45,8 @@ SPLITS="train_5m train_7m val_5m val_7m test_4m test_5m test_6m test_7m"
 fail() { echo "ERROR: $*" >&2; exit 1; }
 log() { printf '[%s] %s\n' "$(date '+%F %T')" "$*"; }
 
-[ -f "$REPO/config/sydra_$DATASET.yaml" ] || fail "Missing config: config/sydra_$DATASET.yaml"
+[ -f "$REPO/config/sydra_$DATASET.yaml" ] || [ -f "$REPO/config/sydra/sydra_$DATASET.yaml" ] \
+  || fail "Missing config: sydra_$DATASET.yaml in config/ or config/sydra/"
 for st in $STAGES; do
   case "$st" in generate|baselines|neural|analyze) ;; *) fail "Unknown stage: $st" ;; esac
 done
