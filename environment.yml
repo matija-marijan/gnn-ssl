@@ -88,9 +88,12 @@ dependencies:
       - torch==1.13.0
       - torchaudio==0.13.0
       - torchmetrics==0.10.3
+      - torch-geometric==2.6.1
+      - torch-scatter==2.1.2
       - tqdm==4.64.1
       - typing-extensions==4.4.0
       - urllib3==1.26.12
+      - webrtcvad==2.0.10
       - werkzeug==2.2.2
       - yarl==1.8.1
       - zipp==3.10.0
