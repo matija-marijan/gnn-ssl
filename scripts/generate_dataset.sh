@@ -2,7 +2,7 @@
 # Generate a dataset with the fork SYDRA from config/<CONFIG>.yaml.
 #
 # Usage:
-#   CONFIG=sydra_paper_ism17_hrand VCTK_SRC=<VCTK wav48_silence_trimmed dir> \
+#   CONFIG=sydra_paper_eyring_ism17_hrand VCTK_SRC=<VCTK wav48_silence_trimmed dir> \
 #     bash scripts/generate_dataset.sh
 #
 # Output: datasets/<CONFIG without "sydra_">/ with the splits in SPLITS below,
@@ -28,7 +28,7 @@ SPLITS=(
 # ----------------------------------------------------------------------------
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-: "${CONFIG:?Set CONFIG, e.g. CONFIG=sydra_paper_ism17_hrand}"
+: "${CONFIG:?Set CONFIG, e.g. CONFIG=sydra_paper_eyring_ism17_hrand}"
 : "${VCTK_SRC:?Set VCTK_SRC to the VCTK wav48_silence_trimmed dir}"
 CONDA_ENV="${CONDA_ENV:-gnn-ssl}"
 
@@ -70,11 +70,13 @@ reference = {
     "random_seed": 0,
     "acoustic_simulator": "pyroomacoustics",
 }
-# Tags this generator can produce. RT60 is always Eyring (fork pyroomasync),
-# and max_order is hardcoded to 17 (pyroomasync room.py), so "sabine" and
-# "ismauto" would mislabel the data.
+# Tags (docs/SPEC.md naming scheme). One tag per axis is required:
+# RT60 formula, ISM order, device height.
 tags = {
+    "eyring": ("rt60_formula", "eyring"),
+    "sabine": ("rt60_formula", "sabine"),
     "ism17": ("ism_order", 17),
+    "ismauto": ("ism_order", None),
     "hrand": ("default_device_height", None),
     "h1": ("default_device_height", 1),
 }
@@ -92,10 +94,13 @@ for tag in name_tags:
     if key in expected and expected[key] != value:
         raise SystemExit(f"Conflicting tags for {key} in {name}")
     expected[key] = value
-if "ism_order" not in expected or "default_device_height" not in expected:
-    raise SystemExit(f"{name} needs an ISM-order tag and a height tag")
+for key in ("rt60_formula", "ism_order", "default_device_height"):
+    if key not in expected:
+        raise SystemExit(f"{name} needs a tag for {key}")
 
 for key, want in expected.items():
+    if key not in config:
+        raise SystemExit(f"{key} missing from {config_path}")
     got = config.get(key)
     if got != want:
         raise SystemExit(f"{key}: expected {want!r} for {name}, got {got!r}")
