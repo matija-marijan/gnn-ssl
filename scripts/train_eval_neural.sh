@@ -76,6 +76,19 @@ for key, want in expected.items():
 print("Paper recipe OK")
 PY
 
+# --- W&B grouping ---------------------------------------------------------
+# group <experiment>/<model> (its seeds form one group), job_type train,
+# tags = data tags + pipeline tags, run config = experiment/dataset/axes/model/seed.
+# Data axes come from the name (paper_<formula>_<order>_<height>); "unknown" otherwise.
+PIPELINE_TAGS="${EXPERIMENT#*__}"
+IFS=_ read -r -a DATA_TAGS <<< "${DATASET#paper_}"
+if [ "${#DATA_TAGS[@]}" -eq 3 ]; then
+  AX_FORMULA="${DATA_TAGS[0]}" AX_ORDER="${DATA_TAGS[1]}" AX_HEIGHT="${DATA_TAGS[2]}"
+else
+  AX_FORMULA=unknown AX_ORDER=unknown AX_HEIGHT=unknown
+fi
+WANDB_TAGS="$(IFS=,; echo "${DATA_TAGS[*]},${PIPELINE_TAGS//_/,}")"
+
 # --- Runs -------------------------------------------------------------------
 # train_run <model> <seed>: trains into train/<model>/seed<s>, links best.ckpt.
 train_run() {
@@ -90,6 +103,10 @@ train_run() {
     "+training.wandb.project=GNN-SSL" \
     "+training.wandb.run_name=${EXPERIMENT}_${model}_seed${seed}" \
     "+training.wandb.log_model=false" \
+    "+training.wandb.group=$EXPERIMENT/$model" \
+    "+training.wandb.job_type=train" \
+    "+training.wandb.tags=[$WANDB_TAGS]" \
+    "+training.wandb.run_config={experiment:$EXPERIMENT,dataset:$DATASET,rt60_formula:$AX_FORMULA,ism_order:$AX_ORDER,height:$AX_HEIGHT,model:$model,seed:$seed}" \
     "hydra.run.dir=$run_dir" "hydra.job.chdir=True" \
     2>&1 | tee "$run_dir/train_console.log"
 

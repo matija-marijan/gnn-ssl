@@ -4,7 +4,7 @@ import torch.cuda as torch_gpu
 # import torch.backends.mps as torch_mps
 
 from hydra.utils import get_class
-from omegaconf import DictConfig
+from omegaconf import DictConfig, OmegaConf
 from pytorch_lightning import loggers as pl_loggers
 from pytorch_lightning.callbacks import (
     ModelCheckpoint, RichProgressBar, TQDMProgressBar,
@@ -130,12 +130,22 @@ def _create_loggers(training_config):
 
     if "wandb" in training_config and training_config["wandb"]["enabled"]:
         wandb_cfg = training_config["wandb"]
+        # Optional grouping keys (set by scripts/train_eval_neural.sh); passed to wandb.init
+        extra = {}
+        for key in ("group", "job_type"):
+            if wandb_cfg.get(key) is not None:
+                extra[key] = wandb_cfg[key]
+        if wandb_cfg.get("tags") is not None:
+            extra["tags"] = list(OmegaConf.to_container(wandb_cfg["tags"]))
+        if wandb_cfg.get("run_config") is not None:
+            extra["config"] = OmegaConf.to_container(wandb_cfg["run_config"])
         loggers.append(
             pl_loggers.WandbLogger(
                 project=wandb_cfg["project"],
                 name=wandb_cfg["run_name"],
                 save_dir=SAVE_DIR,
                 log_model=wandb_cfg["log_model"],
+                **extra,
             )
         )
 
