@@ -2,7 +2,7 @@
 # Evaluate the classical baselines (TDOA, SLF) of an experiment. No training.
 #
 # Usage:
-#   EXPERIMENT=paper_ism17_hrand__fullframe bash scripts/eval_baselines.sh
+#   EXPERIMENT=paper_eyring_ismauto_hrand__dftfull bash scripts/eval_baselines.sh
 #
 # Dataset: datasets/<EXPERIMENT before "__">/test_{4,5,6,7}m.
 # Output:  experiments/<EXPERIMENT>/baselines/

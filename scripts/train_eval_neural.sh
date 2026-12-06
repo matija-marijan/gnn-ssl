@@ -2,7 +2,7 @@
 # Train and evaluate the neural models of an experiment, one run per model x seed.
 #
 # Usage:
-#   EXPERIMENT=paper_ism17_hrand__fullframe bash scripts/train_eval_neural.sh
+#   EXPERIMENT=paper_eyring_ismauto_hrand__dftfull bash scripts/train_eval_neural.sh
 #   EXPERIMENT=... SEEDS="0" MODELS="gnn_gcc" bash scripts/train_eval_neural.sh
 #
 # Dataset: datasets/<EXPERIMENT before "__">/ (train/val 5m+7m, test 4m..7m).

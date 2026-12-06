@@ -16,7 +16,7 @@
 #
 # Env:
 #   DATASET    dataset name (config/[sydra/]sydra_<DATASET>.yaml); default set below
-#   TAGS       pipeline tags, default "fullframe" -> experiment <DATASET>__<TAGS>
+#   TAGS       pipeline tags, default "dftfull" -> experiment <DATASET>__<TAGS>
 #   VCTK_SRC   VCTK wav48_silence_trimmed dir (generate stage); default set below
 #   STAGES     default "generate baselines neural analyze"
 #   SEEDS, MODELS, WANDB_MODE, CONDA_ENV   passed to the stage scripts
@@ -31,7 +31,7 @@ VCTK_SRC="${VCTK_SRC:-/home/akustika_5/projects/graph-ssl/data/signals/vctk/wav4
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 S="$REPO/scripts"
-TAGS="${TAGS:-fullframe}"
+TAGS="${TAGS:-dftfull}"
 STAGES="${STAGES:-generate baselines neural analyze}"
 SEEDS="${SEEDS:-0 1 2 3 4}"
 MODELS="${MODELS:-gnn_gcc gnn_slf mpnn_gcc mpnn_slf}"

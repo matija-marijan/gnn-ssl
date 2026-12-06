@@ -2,7 +2,7 @@
 """Tables and Fig. 2-style bar plot for one experiment.
 
 Usage:
-    python scripts/analyze.py <experiment>     # e.g. paper_ism17_hrand__fullframe
+    python scripts/analyze.py <experiment>     # e.g. paper_eyring_ismauto_hrand__dftfull
 
 Reads experiments/<experiment>/{baselines,neural}/per_sample/*.csv (written by
 eval_baselines.sh and train_eval_neural.sh); either may be missing. Writes:

@@ -10,7 +10,7 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 fail() { echo "ERROR: $*" >&2; exit 1; }
 log() { printf '[%s] %s\n' "$(date '+%F %T')" "$*"; }
 
-: "${EXPERIMENT:?Set EXPERIMENT, e.g. EXPERIMENT=paper_ism17_hrand__fullframe}"
+: "${EXPERIMENT:?Set EXPERIMENT, e.g. EXPERIMENT=paper_eyring_ismauto_hrand__dftfull}"
 DATASET="${EXPERIMENT%%__*}"
 [ "$DATASET" != "$EXPERIMENT" ] || fail "EXPERIMENT must be <dataset>__<pipeline tags>: $EXPERIMENT"
 export DATA_ROOT="$REPO/datasets/$DATASET"

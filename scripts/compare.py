@@ -3,7 +3,7 @@
 
 Usage:
     python scripts/compare.py <experiment> <reference>
-    # e.g. python scripts/compare.py paper_ism17_h1__fullframe paper_ism17_hrand__fullframe
+    # e.g. python scripts/compare.py paper_eyring_ismauto_h1__dftfull paper_eyring_ismauto_hrand__dftfull
 
 Uses the headline models present in both experiments (per-sample CSVs, as in
 analyze.py). Writes experiments/<experiment>/tables/vs_<reference>.{csv,md}.
