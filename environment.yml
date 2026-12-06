@@ -90,6 +90,7 @@ dependencies:
       - torchmetrics==0.10.3
       - torch-geometric==2.6.1
       - torch-scatter==2.1.2
+      # - --find-links https://data.pyg.org/whl/torch-1.13.0+cu117.html
       - tqdm==4.64.1
       - typing-extensions==4.4.0
       - urllib3==1.26.12
