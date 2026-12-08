@@ -162,7 +162,8 @@ experiments/
 # Local working notes (not tracked)
 docs/
 
-# Throwaway configs; readout-ablation configs and analysis (untracked until re-run)
-config/local/
+# readout-ablation configs and analysis (untracked until re-run)
 config/model/mpnn_*_encoded.yaml
 config/model/mpnn_*_none.yaml
+
+other/
