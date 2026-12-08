@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Generate a dataset with the fork SYDRA from config/<CONFIG>.yaml
-# or config/sydra/<CONFIG>.yaml (the 2x2x2 grid).
+# or config/sydra/<CONFIG>.yaml (the 2x2x2 grid + anechoic/reflectivity cells).
 #
 # Usage:
 #   CONFIG=sydra_paper_eyring_ism17_hrand VCTK_SRC=<VCTK wav48_silence_trimmed dir> \
@@ -74,14 +74,23 @@ config_path, name = sys.argv[1:3]
 config = yaml.safe_load(open(config_path))
 
 reference = {
-    "use_reflectivity_biased_sampling": False,
     "rt60": [0.3, 0.6],
     "signal_duration_in_seconds": 1,
     "random_seed": 0,
     "acoustic_simulator": "pyroomacoustics",
 }
-# Tags (docs/SPEC.md naming scheme). One tag per axis is required:
-# RT60 formula, ISM order, device height.
+# Acoustic mode tags (docs/SPEC.md naming scheme). No mode tag = fixed-RT60 mode
+# (the paper's). Each mode sets its flags and lists the axes that need a tag;
+# keys of the other axes are ignored by SYDRA in that mode and not checked.
+modes = {
+    None: {"flags": {"anechoic": False, "use_reflectivity_biased_sampling": False},
+           "axes": ("rt60_formula", "ism_order", "default_device_height")},
+    "anechoic": {"flags": {"anechoic": True, "use_reflectivity_biased_sampling": False},
+                 "axes": ("default_device_height",)},
+    "reflectivity": {"flags": {"anechoic": False, "use_reflectivity_biased_sampling": True},
+                     "axes": ("ism_order", "default_device_height")},
+}
+# Axis tags. One tag per required axis.
 tags = {
     "eyring": ("rt60_formula", "eyring"),
     "sabine": ("rt60_formula", "sabine"),
@@ -94,19 +103,30 @@ tags = {
 prefix, *name_tags = name.split("_")
 if prefix != "paper":
     raise SystemExit(f"Dataset name must start with paper_: {name}")
-unknown = [t for t in name_tags if t not in tags]
+mode_tags = [t for t in name_tags if t in modes]
+if len(mode_tags) > 1:
+    raise SystemExit(f"Conflicting mode tags in {name}: {mode_tags}")
+mode = mode_tags[0] if mode_tags else None
+axis_tags = [t for t in name_tags if t not in modes]
+unknown = [t for t in axis_tags if t not in tags]
 if unknown:
-    raise SystemExit(f"Unsupported tags in {name}: {unknown} (known: {list(tags)})")
+    known = [m for m in modes if m] + list(tags)
+    raise SystemExit(f"Unsupported tags in {name}: {unknown} (known: {known})")
 
 expected = dict(reference)
-for tag in name_tags:
+expected.update(modes[mode]["flags"])
+for tag in axis_tags:
     key, value = tags[tag]
+    if key not in modes[mode]["axes"]:
+        raise SystemExit(f"Tag {tag} ({key}) does not apply in mode {mode or 'fixed-RT60'}: {name}")
     if key in expected and expected[key] != value:
         raise SystemExit(f"Conflicting tags for {key} in {name}")
     expected[key] = value
-for key in ("rt60_formula", "ism_order", "default_device_height"):
+for key in modes[mode]["axes"]:
     if key not in expected:
         raise SystemExit(f"{name} needs a tag for {key}")
+if mode == "reflectivity" and expected["ism_order"] is None:
+    raise SystemExit(f"{name}: reflectivity mode needs a numeric ISM order (no RT60 for the auto order)")
 
 for key, want in expected.items():
     if key not in config:
