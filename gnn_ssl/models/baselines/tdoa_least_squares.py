@@ -22,6 +22,10 @@ class TdoaLeastSquares(nn.Module):
             room_dims,
             self.sr,
             self.n_points_per_axis,
+            # GCC-PHAT DFT mode (features.gcc_dft); see pysoundloc gcc.gcc_phat_pairs
+            gcc_dft=self.features_config.get("gcc_dft", "full"),
+            gcc_n_dft=self.features_config.get("gcc_n_dft", 1024),
+            gcc_hop_size=self.features_config.get("gcc_hop_size", 512),
         )
 
         return {

@@ -2,7 +2,7 @@ import torch
 
 from torch_geometric.data import Data
 
-from pysoundloc.pysoundloc.gcc import gcc_phat_batch
+from pysoundloc.pysoundloc.gcc import gcc_phat_pairs
 from pysoundloc.pysoundloc.srp import compute_pairwise_srp_grids
 
 _EDGE_INDEX_CACHE = {}
@@ -28,6 +28,9 @@ def _compute_edge_attr(
     n_edge_bins,
     abs_gcc=True,
     normalize_gcc=False,
+    gcc_dft="full",
+    gcc_n_dft=1024,
+    gcc_hop_size=512,
 ):
     """Compute GCC-PHAT features for every edge, for the whole batch at once.
 
@@ -50,7 +53,9 @@ def _compute_edge_attr(
     x_i = signals[:, src].reshape(batch_size * n_edges, -1)
     x_j = signals[:, dst].reshape(batch_size * n_edges, -1)
 
-    gcc = gcc_phat_batch(x_i, x_j, sr, abs=abs_gcc)[0]
+    # GCC-PHAT DFT mode (features.gcc_dft); see pysoundloc gcc.gcc_phat_pairs
+    gcc = gcc_phat_pairs(x_i, x_j, sr, abs=abs_gcc, dft=gcc_dft,
+                         n_dft=gcc_n_dft, hop_size=gcc_hop_size)[0]
 
     start = (gcc.shape[-1] - n_edge_bins) // 2
     end = start + n_edge_bins
@@ -168,6 +173,9 @@ def build_graph_batch_from_input(
     metadata_dim=3,
     abs_gcc=True,
     normalize_gcc=False,
+    gcc_dft="full",
+    gcc_n_dft=1024,
+    gcc_hop_size=512,
 ):
     signals = x["signal"]
     mic_coords = x["metadata"]["local"]["mic_coordinates"]
@@ -190,6 +198,9 @@ def build_graph_batch_from_input(
         n_edge_bins=n_edge_bins,
         abs_gcc=abs_gcc,
         normalize_gcc=normalize_gcc,
+        gcc_dft=gcc_dft,
+        gcc_n_dft=gcc_n_dft,
+        gcc_hop_size=gcc_hop_size,
     )
 
     if is_metadata_aware:

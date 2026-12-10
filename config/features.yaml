@@ -9,6 +9,14 @@ features:
   onesided_dft: true
   pad_fft_pow2: true
   n_gcc_phat_bins: 200 # Only select central bins as in https://ieeexplore.ieee.org/document/8461267
+  # GCC-PHAT DFT for the GCC features (GNN-GCC, MPNN-GCC, Graph-RelNet) and the TDOA baseline.
+  # Selected by the experiment's DFT tag (scripts/common.sh); docs/DECISIONS.md "DFT".
+  #   full:   one DFT over the whole crop (released code; tag dftfull)
+  #   framed: Hann frames of gcc_n_dft, hop gcc_hop_size, cross-spectra averaged (tag dft1024framed)
+  # SLF features/baseline are unaffected (framed n_dft 8192 in pysoundloc srp.py).
+  gcc_dft: full
+  gcc_n_dft: 1024
+  gcc_hop_size: 512
   srp_thickness: 10
 
   class: gnn_ssl.feature_extractors.FeatureExtractor

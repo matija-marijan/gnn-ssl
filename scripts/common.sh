@@ -16,6 +16,22 @@ DATASET="${EXPERIMENT%%__*}"
 export DATA_ROOT="$REPO/datasets/$DATASET"
 EXP="$REPO/experiments/$EXPERIMENT"
 
+# Pipeline tags -> feature settings (docs/SPEC.md naming; DECISIONS "DFT"). The DFT
+# tag selects the GCC-PHAT DFT of the GCC features and TDOA (config/features.yaml
+# gcc_*). Passed explicitly to every train/eval call, so .hydra/overrides.yaml records it.
+PIPELINE_TAGS="${EXPERIMENT#*__}"
+case "$PIPELINE_TAGS" in
+  dftfull|fullframe) FEATURE_SETTINGS=(gcc_dft=full) ;;   # fullframe: legacy name
+  dft1024framed) FEATURE_SETTINGS=(gcc_dft=framed gcc_n_dft=1024 gcc_hop_size=512) ;;
+  *) fail "Unsupported pipeline tags '$PIPELINE_TAGS' (implemented: dftfull, dft1024framed)" ;;
+esac
+
+# feature_overrides <config path of the model block>: one Hydra override per setting.
+feature_overrides() {
+  local s
+  for s in "${FEATURE_SETTINGS[@]}"; do printf '%s.features.%s\n' "$1" "$s"; done
+}
+
 # require_splits <split> ...: each must be a generated dataset split.
 require_splits() {
   local s
@@ -37,6 +53,7 @@ run_eval() {
   local run_dir="$1" csv="$2" label="$3" key="$4" model="$5"
   local ckpt="${6:-}" seed="${7:-}"
   local args=(--config-name evaluate "+model@evaluation.models.$key=$model")
+  mapfile -t -O "${#args[@]}" args < <(feature_overrides "evaluation.models.$key.model")
   [ -z "$ckpt" ] || args+=("+inputs_eval.checkpoint_paths.$key=$ckpt")
 
   mkdir -p "$run_dir/outputs" "$(dirname "$csv")"

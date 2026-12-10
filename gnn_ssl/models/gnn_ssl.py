@@ -66,6 +66,9 @@ class GnnSslNet(BaseRelationNetwork):
                 pairwise_feature_extractor = GccPhat(
                     self.sr,
                     feature_config["n_gcc_phat_bins"],
+                    dft=feature_config.get("gcc_dft", "full"),
+                    n_dft=feature_config.get("gcc_n_dft", 1024),
+                    hop_size=feature_config.get("gcc_hop_size", 512),
                 )
             elif config["pairwise_feature_extractor"] == "spatial_likelihood_grid":
                 pairwise_feature_extractor = SpatialLikelihoodGrid(

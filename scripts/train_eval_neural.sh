@@ -96,8 +96,11 @@ train_run() {
   local run_dir="$OUT/train/$model/seed$seed"
   mkdir -p "$run_dir"
   log "TRAIN $model seed $seed -> $run_dir"
+  local features
+  mapfile -t features < <(feature_overrides model)
   python train.py --config-name train \
     "+model@_here_=$model" \
+    "${features[@]}" \
     "training.seed=$seed" \
     "+training.wandb.enabled=true" \
     "+training.wandb.project=GNN-SSL" \

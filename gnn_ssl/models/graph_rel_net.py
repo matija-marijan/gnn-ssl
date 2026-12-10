@@ -96,6 +96,9 @@ class GraphRelNetGnnSsl(nn.Module):
             is_metadata_aware=self.is_metadata_aware,
             use_rt60_as_metadata=self.use_rt60_as_metadata,
             metadata_dim=self.metadata_dim,
+            gcc_dft=self.features_config.get("gcc_dft", "full"),
+            gcc_n_dft=self.features_config.get("gcc_n_dft", 1024),
+            gcc_hop_size=self.features_config.get("gcc_hop_size", 512),
         )
 
         edge_index = data.edge_index

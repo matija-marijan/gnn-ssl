@@ -2,7 +2,7 @@ import torch
 
 from torch.nn import Module
 
-from pysoundloc.pysoundloc.gcc import gcc_phat_batch
+from pysoundloc.pysoundloc.gcc import gcc_phat_pairs
 from pysoundloc.pysoundloc.srp import compute_pairwise_srp_grids
 
 
@@ -13,10 +13,15 @@ from pysoundloc.pysoundloc.srp import compute_pairwise_srp_grids
 
 
 class GccPhat(Module):
-    def __init__(self, sr, n_bins, normalize=True):
+    def __init__(self, sr, n_bins, normalize=True,
+                 dft="full", n_dft=1024, hop_size=512):
         self.sr = sr
         self.n_output = n_bins
         self.normalize = normalize
+        # GCC-PHAT DFT mode (features.gcc_dft); see pysoundloc gcc.gcc_phat_pairs
+        self.dft = dft
+        self.n_dft = n_dft
+        self.hop_size = hop_size
         super().__init__()
     
     def forward(self, x, i, j):
@@ -26,7 +31,8 @@ class GccPhat(Module):
         batch_size, n_signal = x_i.shape
         results = []
 
-        results = gcc_phat_batch(x_i, x_j, self.sr)[0]
+        results = gcc_phat_pairs(x_i, x_j, self.sr, dft=self.dft,
+                                 n_dft=self.n_dft, hop_size=self.hop_size)[0]
         # Only select central self.n_output
         start = (results.shape[1] - self.n_output) // 2
         end = start + self.n_output
