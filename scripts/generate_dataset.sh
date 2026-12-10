@@ -90,14 +90,20 @@ modes = {
     "reflectivity": {"flags": {"anechoic": False, "use_reflectivity_biased_sampling": True},
                      "axes": ("ism_order", "default_device_height")},
 }
-# Axis tags. One tag per required axis.
+# Axis tags: tag -> (axis, {config key: value}). One tag per required axis.
+# Dotted keys are nested (sources.source_coordinates).
 tags = {
-    "eyring": ("rt60_formula", "eyring"),
-    "sabine": ("rt60_formula", "sabine"),
-    "ism17": ("ism_order", 17),
-    "ismauto": ("ism_order", None),
-    "hrand": ("default_device_height", None),
-    "h1": ("default_device_height", 1),
+    "eyring": ("rt60_formula", {"rt60_formula": "eyring"}),
+    "sabine": ("rt60_formula", {"rt60_formula": "sabine"}),
+    "ism17": ("ism_order", {"ism_order": 17}),
+    "ismauto": ("ism_order", {"ism_order": None}),
+    # Height: all devices random z / all at z = 1 m / only the source at z = 1 m.
+    "hrand": ("default_device_height",
+              {"default_device_height": None, "sources.source_coordinates": None}),
+    "h1": ("default_device_height",
+           {"default_device_height": 1, "sources.source_coordinates": None}),
+    "hz1": ("default_device_height",
+            {"default_device_height": None, "sources.source_coordinates": [None, None, 1]}),
 }
 
 prefix, *name_tags = name.split("_")
@@ -115,23 +121,28 @@ if unknown:
 
 expected = dict(reference)
 expected.update(modes[mode]["flags"])
+axes_seen = set()
 for tag in axis_tags:
-    key, value = tags[tag]
-    if key not in modes[mode]["axes"]:
-        raise SystemExit(f"Tag {tag} ({key}) does not apply in mode {mode or 'fixed-RT60'}: {name}")
-    if key in expected and expected[key] != value:
-        raise SystemExit(f"Conflicting tags for {key} in {name}")
-    expected[key] = value
-for key in modes[mode]["axes"]:
-    if key not in expected:
-        raise SystemExit(f"{name} needs a tag for {key}")
+    axis, settings = tags[tag]
+    if axis not in modes[mode]["axes"]:
+        raise SystemExit(f"Tag {tag} ({axis}) does not apply in mode {mode or 'fixed-RT60'}: {name}")
+    if axis in axes_seen:
+        raise SystemExit(f"Conflicting tags for {axis} in {name}")
+    axes_seen.add(axis)
+    expected.update(settings)
+for axis in modes[mode]["axes"]:
+    if axis not in axes_seen:
+        raise SystemExit(f"{name} needs a tag for {axis}")
 if mode == "reflectivity" and expected["ism_order"] is None:
     raise SystemExit(f"{name}: reflectivity mode needs a numeric ISM order (no RT60 for the auto order)")
 
+missing = object()
 for key, want in expected.items():
-    if key not in config:
+    got = config
+    for part in key.split("."):
+        got = got.get(part, missing) if isinstance(got, dict) else missing
+    if got is missing:
         raise SystemExit(f"{key} missing from {config_path}")
-    got = config.get(key)
     if got != want:
         raise SystemExit(f"{key}: expected {want!r} for {name}, got {got!r}")
 print(f"Config preflight OK: {name}")
