@@ -79,10 +79,10 @@ PY
 # --- W&B grouping ---------------------------------------------------------
 # group <experiment>/<model> (its seeds form one group), job_type train,
 # tags = data tags + pipeline tags, run config = experiment/dataset/axes/model/seed.
-# Data axes come from the name (paper_<formula>_<order>_<height>); "unknown" otherwise.
+# Data axes come from the name (paper_<formula>_<order>_<height>[_cut1s]); "unknown" otherwise.
 PIPELINE_TAGS="${EXPERIMENT#*__}"
 IFS=_ read -r -a DATA_TAGS <<< "${DATASET#paper_}"
-if [ "${#DATA_TAGS[@]}" -eq 3 ]; then
+if [ "${#DATA_TAGS[@]}" -ge 3 ]; then
   AX_FORMULA="${DATA_TAGS[0]}" AX_ORDER="${DATA_TAGS[1]}" AX_HEIGHT="${DATA_TAGS[2]}"
 else
   AX_FORMULA=unknown AX_ORDER=unknown AX_HEIGHT=unknown

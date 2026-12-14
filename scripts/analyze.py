@@ -44,13 +44,13 @@ COLORS = {
     "MPNN_SLF": "#cdb4db",
 }
 
-# Approximate plot-read values from Fig. 2 of Grinstein et al. (2023); the
-# 0.75 m GNN-GCC point at 4 mics is stated in the text. The paper has no MPNN.
+# Exact values from Fig. 2 of Grinstein et al. (2023), read from the bar
+# coordinates in the PDF vector graphics. The paper has no MPNN.
 PAPER_TARGETS = {
-    "TDOA": [0.90, 0.83, 0.80, 0.57],
-    "SLF": [0.60, 0.36, 0.33, 0.28],
-    "GNN_GCC": [0.75, 0.65, 0.55, 0.50],
-    "GNN_SLF": [0.47, 0.29, 0.26, 0.23],
+    "TDOA": [0.932, 0.847, 0.824, 0.737],
+    "SLF": [0.632, 0.363, 0.337, 0.278],
+    "GNN_GCC": [0.760, 0.645, 0.548, 0.501],
+    "GNN_SLF": [0.457, 0.297, 0.290, 0.259],
 }
 
 
@@ -162,13 +162,13 @@ def write_markdown(main_results, models, tables):
 
     lines += [
         "",
-        "## Paper targets (Fig. 2, approximate plot-read)",
+        "## Paper targets (Fig. 2, exact, from the PDF vector graphics)",
         "",
         "| Method | 4 mics | 5 mics | 6 mics | 7 mics |",
         "|---|---:|---:|---:|---:|",
     ]
     for model in models:
-        cells = [f"{v:.2f}" for v in PAPER_TARGETS[model]] if model in PAPER_TARGETS else ["—"] * 4
+        cells = [f"{v:.3f}" for v in PAPER_TARGETS[model]] if model in PAPER_TARGETS else ["—"] * 4
         lines.append(f"| {MODEL_LABELS[model]} | " + " | ".join(cells) + " |")
     lines += [
         "",
