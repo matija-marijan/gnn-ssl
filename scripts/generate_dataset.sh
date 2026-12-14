@@ -58,6 +58,11 @@ done
 if grep -q "TRIM SIGNALS TO TARGET DURATION" "$SYDRA_DIR/sydra/generate_dataset.py"; then
   fail "Fork SYDRA still contains generation-time trimming"
 fi
+# An old SYDRA checkout would ignore the cut silently.
+if grep -q "^output_duration_in_seconds:" "$CONFIG_DIR/$CONFIG.yaml" \
+  && ! grep -q "output_duration_in_seconds" "$SYDRA_DIR/sydra/generate_dataset.py"; then
+  fail "SYDRA checkout does not support output_duration_in_seconds (git submodule update --init --recursive)"
+fi
 
 source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate "$CONDA_ENV"
@@ -104,7 +109,11 @@ tags = {
            {"default_device_height": 1, "sources.source_coordinates": None}),
     "hz1": ("default_device_height",
             {"default_device_height": None, "sources.source_coordinates": [None, None, 1]}),
+    # Saved recording: first 1 s only. No tag = full reverberant tail.
+    "cut1s": ("output_duration_in_seconds", {"output_duration_in_seconds": 1}),
 }
+# Axes that apply in every mode and need no tag (no tag = key missing or null).
+optional_axes = ("output_duration_in_seconds",)
 
 prefix, *name_tags = name.split("_")
 if prefix != "paper":
@@ -124,7 +133,7 @@ expected.update(modes[mode]["flags"])
 axes_seen = set()
 for tag in axis_tags:
     axis, settings = tags[tag]
-    if axis not in modes[mode]["axes"]:
+    if axis not in modes[mode]["axes"] + optional_axes:
         raise SystemExit(f"Tag {tag} ({axis}) does not apply in mode {mode or 'fixed-RT60'}: {name}")
     if axis in axes_seen:
         raise SystemExit(f"Conflicting tags for {axis} in {name}")
@@ -133,6 +142,9 @@ for tag in axis_tags:
 for axis in modes[mode]["axes"]:
     if axis not in axes_seen:
         raise SystemExit(f"{name} needs a tag for {axis}")
+for axis in optional_axes:
+    if axis not in axes_seen and config.get(axis) is not None:
+        raise SystemExit(f"{axis} is set in {config_path} but {name} has no tag for it")
 if mode == "reflectivity" and expected["ism_order"] is None:
     raise SystemExit(f"{name}: reflectivity mode needs a numeric ISM order (no RT60 for the auto order)")
 
@@ -185,14 +197,23 @@ import json
 import sys
 from pathlib import Path
 
+import soundfile
+
 root = Path(sys.argv[1])
 for line in sys.argv[2:]:
     for split in line.split()[2:]:
         name, start, end = split.split(":")
-        n = len(json.loads((root / name / "metadata.json").read_text()))
+        rows = json.loads((root / name / "metadata.json").read_text())
+        n = len(rows)
         want = int(end) - int(start)
         assert n == want, f"{name}: expected {want}, got {n}"
-        print(f"{name}: {n} samples")
+        cut = "cut1s" in root.name.split("_")
+        if cut:
+            for row in rows:
+                for wav in (root / name / row["signals_dir"]).glob("*.wav"):
+                    frames = soundfile.info(str(wav)).frames
+                    assert frames == row["sr"], f"{wav}: expected {row['sr']} samples (1 s), got {frames}"
+        print(f"{name}: {n} samples" + (", all files 1 s" if cut else ""))
 PY
 
 echo "Dataset generation complete: $DATA"
