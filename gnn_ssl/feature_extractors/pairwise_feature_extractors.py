@@ -65,9 +65,12 @@ class SpatialLikelihoodGrid(Module):
         x_i = x["signal"][:, i]
         x_j = x["signal"][:, j]
 
-        mic_i_coords = x["local"]["mic_coordinates"][:, i]
-        mic_j_coords = x["local"]["mic_coordinates"][:, j]
-        room_dims = x["global"]["room_dims"]
+        # Same metadata layout as MetadataAwarePairwiseFeatureExtractor; the
+        # grid is 2-D, so only x, y are used (as in ArrayWiseSpatialLikelihoodGrid).
+        metadata = x["metadata"] if "metadata" in x else x
+        mic_i_coords = metadata["local"]["mic_coordinates"][:, i, :2]
+        mic_j_coords = metadata["local"]["mic_coordinates"][:, j, :2]
+        room_dims = metadata["global"]["room_dims"][..., :2]
 
         grids = compute_pairwise_srp_grids(
             x_i, x_j, self.sr,
