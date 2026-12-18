@@ -9,7 +9,8 @@ class MPNN_SLF(MPNN_GCC):
     """MPNN-GCC architecture using pairwise SLF edge features."""
 
     def __init__(self, config, **kwargs):
-        config = OmegaConf.to_container(config, resolve=False)
+        # resolve=True: model.features / model.targets are interpolations of the root blocks.
+        config = OmegaConf.to_container(config, resolve=True)
         config["edge_feature_type"] = "slf"
         # Keep the relation branch identical to MPNN-GCC. The only model-level
         # substitution is the signal-derived edge feature.

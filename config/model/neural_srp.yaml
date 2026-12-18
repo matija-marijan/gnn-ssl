@@ -2,4 +2,5 @@ defaults:
   - pairwise_neural_srp
 
 model:
+  name: neural_srp
   class: gnn_ssl.models.neural_srp.NeuralSrp

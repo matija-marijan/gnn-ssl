@@ -26,10 +26,11 @@ case "$PIPELINE_TAGS" in
   *) fail "Unsupported pipeline tags '$PIPELINE_TAGS' (implemented: dftfull, dft1024framed)" ;;
 esac
 
-# feature_overrides <config path of the model block>: one Hydra override per setting.
+# feature_overrides: one Hydra override per setting, on the root features block
+# (every model's model.features interpolates it: config/model/*.yaml).
 feature_overrides() {
   local s
-  for s in "${FEATURE_SETTINGS[@]}"; do printf '%s.features.%s\n' "$1" "$s"; done
+  for s in "${FEATURE_SETTINGS[@]}"; do printf 'features.%s\n' "$s"; done
 }
 
 # require_splits <split> ...: each must be a generated dataset split.
@@ -53,7 +54,7 @@ run_eval() {
   local run_dir="$1" csv="$2" label="$3" key="$4" model="$5"
   local ckpt="${6:-}" seed="${7:-}"
   local args=(--config-name evaluate "+model@evaluation.models.$key=$model")
-  mapfile -t -O "${#args[@]}" args < <(feature_overrides "evaluation.models.$key.model")
+  mapfile -t -O "${#args[@]}" args < <(feature_overrides)
   [ -z "$ckpt" ] || args+=("+inputs_eval.checkpoint_paths.$key=$ckpt")
 
   mkdir -p "$run_dir/outputs" "$(dirname "$csv")"

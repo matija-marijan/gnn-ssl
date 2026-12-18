@@ -2,5 +2,6 @@ defaults:
   - gnn_ssl
 
 model:
+  name: gnn_gcc
   local_feature_extractor: null
   pairwise_feature_extractor: gcc_phat

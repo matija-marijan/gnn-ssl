@@ -1,8 +1,7 @@
-defaults:
-  - ../features@model
-  - ../targets@model
-
 model:
+  name: gnn_ssl
+  features: ${features}   # root block (config/README.md, Models)
+  targets: ${targets}
   n_pairwise_features: 625 #625 # Same as output grid
   pairwise_feature_extractor: null # gcc_phat | spatial_likelihood_grid | null
   pairwise_network_only: False # Only used for rssl when training on two steps. The first step will only train the pairwise network

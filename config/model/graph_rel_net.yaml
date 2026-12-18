@@ -1,8 +1,7 @@
-defaults:
-  - ../features@model
-  - ../targets@model
-
 model:
+  name: graph_rel_net
+  features: ${features}   # root block (config/README.md, Models)
+  targets: ${targets}
   class: gnn_ssl.models.graph_rel_net.GraphRelNetGnnSsl
   is_metadata_aware: true
 

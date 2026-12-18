@@ -1,6 +1,5 @@
-defaults:
-  - ../targets@model
-  - ../features@model
-
 model:
+  name: srp_phat
+  features: ${features}   # root block (config/README.md, Models)
+  targets: ${targets}
   class: gnn_ssl.models.baselines.srp_phat.SrpPhat

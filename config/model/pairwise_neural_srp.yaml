@@ -1,8 +1,7 @@
-defaults:
-  - ../features@model
-  - ../targets@model
-
 model:
+  name: pairwise_neural_srp
+  features: ${features}   # root block (config/README.md, Models)
+  targets: ${targets}
   # Conv config
   kernel_size: [2, 2]
   pool_type: max # avg | max

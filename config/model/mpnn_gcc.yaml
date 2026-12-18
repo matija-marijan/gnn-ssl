@@ -1,8 +1,7 @@
-defaults:
-  - ../features@model
-  - ../targets@model
-
 model:
+  name: mpnn_gcc
+  features: ${features}   # root block (config/README.md, Models)
+  targets: ${targets}
   class: gnn_ssl.models.mpnn_gcc.MPNN_GCC
   is_metadata_aware: true
 

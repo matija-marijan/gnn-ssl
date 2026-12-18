@@ -97,7 +97,7 @@ train_run() {
   mkdir -p "$run_dir"
   log "TRAIN $model seed $seed -> $run_dir"
   local features
-  mapfile -t features < <(feature_overrides model)
+  mapfile -t features < <(feature_overrides)
   python train.py --config-name train \
     "+model@_here_=$model" \
     "${features[@]}" \

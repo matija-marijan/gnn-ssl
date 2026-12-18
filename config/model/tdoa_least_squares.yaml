@@ -1,6 +1,5 @@
-defaults:
-  - ../targets@model
-  - ../features@model
-
 model:
+  name: tdoa_least_squares
+  features: ${features}   # root block (config/README.md, Models)
+  targets: ${targets}
   class: gnn_ssl.models.baselines.tdoa_least_squares.TdoaLeastSquares

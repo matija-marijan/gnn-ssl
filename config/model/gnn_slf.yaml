@@ -2,5 +2,6 @@ defaults:
   - gnn_ssl
 
 model:
+  name: gnn_slf
   local_feature_extractor: null
   pairwise_feature_extractor: spatial_likelihood_grid
