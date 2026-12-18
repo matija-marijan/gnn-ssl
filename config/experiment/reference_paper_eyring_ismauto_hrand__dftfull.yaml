@@ -1,0 +1,14 @@
+# @package _global_
+# Frozen 2-D reference: the replication reference cell rerun with the default run recipe
+# (config/train.yaml, config/evaluate.yaml: patience 10, fixed validation crops, test crop
+# seed 0). The paper-spec version is paper_eyring_ismauto_hrand__dftfull.
+experiment:
+  name: reference_paper_eyring_ismauto_hrand__dftfull
+  dataset: paper_eyring_ismauto_hrand
+  baselines: [tdoa_least_squares, srp_phat]
+  models: [gnn_gcc, gnn_slf, mpnn_gcc, mpnn_slf]
+  seeds: [0, 1, 2, 3, 4]
+  tags: [reference, eyring, ismauto, hrand, dftfull]
+
+features:
+  gcc_dft: full
