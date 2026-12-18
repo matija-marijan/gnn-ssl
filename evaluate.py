@@ -23,11 +23,13 @@ def _compute_batch_metrics(batch, batch_idx, models, metrics):
     x = _dict_to_device(x, DEVICE)
     y = _dict_to_device(y, DEVICE)
     
-    results = {}
+    results, predictions = {}, {}
 
     for model_name, model in models.items():
         x_model = _clone_dict(x)
         y_hat = model(x_model)
+        # Estimated (x, y), the position the metrics score
+        predictions[model_name] = y_hat["source_coordinates"].detach().cpu()
         results[model_name] = {}
         for metric_name, metric in metrics.items():
             values = metric(y_hat, y)
@@ -35,7 +37,7 @@ def _compute_batch_metrics(batch, batch_idx, models, metrics):
                 results[model_name].update(values)
             else:
                 results[model_name][metric_name] = values.detach().cpu()
-    return results
+    return results, predictions
 
 
 def _evaluate_dataset(dataset_name: str, config: DictConfig, models: dict, metrics: dict, batch_size: int):
@@ -102,14 +104,14 @@ def _compute_metrics(dataset_name: str, dataloader: DataLoader, models: dict, me
         return pd.DataFrame()
 
     # 1. Compute metrics for all batches
-    batch_metrics = []
+    batch_metrics, batch_predictions = [], []
     for i, batch in enumerate(tqdm(dataloader)):
-        batch_metrics.append(
-            _compute_batch_metrics(batch, i, models, metrics)
-        )
+        results, predictions = _compute_batch_metrics(batch, i, models, metrics)
+        batch_metrics.append(results)
+        batch_predictions.append(predictions)
 
     # 2. Group metrics for all batches
-    metrics = _group_batch_metrics(batch_metrics, dataset_name)
+    metrics = _group_batch_metrics(batch_metrics, batch_predictions, dataset_name)
 
     # 3. Compute aggregate metrics
     _plot_histograms(metrics, dataset_name)
@@ -117,7 +119,7 @@ def _compute_metrics(dataset_name: str, dataloader: DataLoader, models: dict, me
     return metrics
 
 
-def _group_batch_metrics(batch_metrics: dict, dataset_name: str):
+def _group_batch_metrics(batch_metrics: list, batch_predictions: list, dataset_name: str):
     "Group batch metrics into a Pandas dataframe"
     metrics = {}
     df_metrics = []
@@ -127,6 +129,7 @@ def _group_batch_metrics(batch_metrics: dict, dataset_name: str):
 
     for model_name in batch_metrics[0].keys():
         metrics[model_name] = {}
+        predictions = torch.cat([p[model_name] for p in batch_predictions])
         metric_names = batch_metrics[0][model_name].keys()
         for metric_name in metric_names:
             errors = torch.cat([result[model_name][metric_name] for result in batch_metrics])
@@ -137,6 +140,7 @@ def _group_batch_metrics(batch_metrics: dict, dataset_name: str):
                 "model": [model_name]*len(errors),
                 "metric": [metric_name]*len(errors),
                 "dataset": [dataset_name]*len(errors)} ,orient='index').transpose()
+            df["pred_x"], df["pred_y"] = predictions[:, 0].tolist(), predictions[:, 1].tolist()
                 
             df_metrics.append(df)
 
@@ -204,8 +208,9 @@ def main(config: DictConfig):
 
 
 def _write_per_sample(results: pd.DataFrame, config: DictConfig):
-    """Per-sample CSV for scripts/analyze.py: results plus sample_idx (position in the
-    test set), seed and checkpoint of the trained run (empty for baselines), run label."""
+    """Per-sample CSV for scripts/analyze.py: results (with the predicted pred_x, pred_y)
+    plus sample_idx (position in the test set), seed and checkpoint of the trained run
+    (empty for baselines), run label."""
     checkpoint_path = config["inputs_eval"]["checkpoint_path"]
     df = results.copy()
     df["sample_idx"] = df.groupby("dataset", sort=False).cumcount()
