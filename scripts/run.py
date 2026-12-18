@@ -1,31 +1,17 @@
 #!/usr/bin/env python
-"""Run one experiment: classical baselines, training + evaluation of every model x seed,
-analysis. This script only loops; every setting and path comes from the configs.
+"""Run one experiment from config/experiment/<experiment>.yaml: generate the dataset
+(if missing), evaluate the baselines, train + evaluate every model x seed, analyze.
+Settings come from the configs; this script only loops.
 
-Usage (from the repo root, inside tmux):
-    python scripts/run.py <experiment> [--stages baselines,neural,analyze]
+    VCTK_SRC=<VCTK dir> [N_JOBS=<n>] python scripts/run.py <experiment> [--stages generate,baselines,neural,analyze]
 
-<experiment> is config/experiment/<experiment>.yaml; its experiment.baselines,
-experiment.models and experiment.seeds are looped over. Each run is a separate
-train.py / evaluate.py process:
-    python evaluate.py +experiment=<e> model=<baseline>
-    python train.py    +experiment=<e> model=<model> training.seed=<s>
-    python evaluate.py +experiment=<e> model=<model> training.seed=<s>
-    python scripts/analyze.py <experiment.name>
-
-Re-running is safe: a run whose per-sample CSV exists is skipped. A training run
-directory without its CSV (an interrupted run) stops the script before anything
-runs; remove that directory and re-run. Before any run, every call's config is
-composed and the dataset splits are checked.
-
-Logs: experiments/<name>/run.log (appended: calls, skips, git commit and submodule
-state); each call's console output goes to <run dir>/{train,evaluate}_console.log.
-Dataset generation is separate: scripts/generate_dataset.sh.
-Env: WANDB_MODE (default offline), passed to train.py.
+Finished runs (per-sample CSV present) are skipped; a partial dataset or an interrupted
+training run stops the script before anything runs. Log: experiments/<name>/run.log.
 """
 
 import argparse
 import datetime
+import json
 import os
 import subprocess
 import sys
@@ -35,9 +21,10 @@ from hydra import compose, initialize_config_dir
 from hydra.core.global_hydra import GlobalHydra
 from hydra.core.hydra_config import HydraConfig
 from omegaconf import OmegaConf, open_dict
+import soundfile
 
 REPO = Path(__file__).resolve().parents[1]
-STAGES = ["baselines", "neural", "analyze"]
+STAGES = ["generate", "baselines", "neural", "analyze"]
 
 
 class Run:
@@ -64,6 +51,72 @@ class Run:
         return [sys.executable, f"{self.entry}.py"] + self.overrides
 
 
+class Generation:
+    """Stage generate: datasets/<dataset>/ from config/sydra/sydra_<dataset>.yaml."""
+
+    def __init__(self, dataset):
+        self.dataset = dataset
+        self.config_file = REPO / "config" / "sydra" / f"sydra_{dataset}.yaml"
+        self.data = REPO / "datasets" / dataset
+        if not self.config_file.is_file():
+            sys.exit(f"Missing dataset config: {self.config_file}")
+        self.config = OmegaConf.load(self.config_file)
+        self.splits = {name: (start, end) for run in self.config.generation
+                       for name, (start, end) in run.splits.items()}
+        self.complete = all((self.data / n / "metadata.json").is_file() for n in self.splits)
+        if not self.complete:
+            self._preflight()
+
+    def _preflight(self):
+        data, config = self.data, self.config
+        if data.exists():
+            sys.exit(f"Partial dataset: {data} (remove it and re-run)")
+        self.vctk = os.environ.get("VCTK_SRC")
+        if not self.vctk or not Path(self.vctk).is_dir():
+            sys.exit(f"Set VCTK_SRC to the VCTK wav48_silence_trimmed dir (got {self.vctk!r})")
+        # A stale SYDRA checkout would silently trim signals or ignore the cut.
+        sydra_code = (REPO / "sydra" / "sydra" / "generate_dataset.py").read_text()
+        if "TRIM SIGNALS TO TARGET DURATION" in sydra_code or (
+                config.get("output_duration_in_seconds") is not None
+                and "output_duration_in_seconds" not in sydra_code):
+            sys.exit("SYDRA checkout is out of date: git submodule update --init --recursive")
+
+    def run(self, log, call):
+        if self.complete:
+            log(f"SKIP generate: {self.data.relative_to(REPO)} complete")
+            return
+        data, config, config_file, vctk, dataset = (
+            self.data, self.config, self.config_file, self.vctk, self.dataset)
+        runs, splits = config.generation, self.splits
+        for run in runs:
+            raw, logs = data / "raw" / f"{run.n_mics}m", data / "logs" / f"{run.n_mics}m"
+            call([sys.executable, "main.py", "--config-path", str(config_file.parent),
+                  "--config-name", config_file.stem, "~generation",
+                  f"dataset_dir={raw}", f"n_samples={run.n_samples}", f"mics.n_mics={run.n_mics}",
+                  f"n_jobs={os.environ.get('N_JOBS', '1')}", f"sources.speech_signals_dir={vctk}",
+                  f"hydra.run.dir={logs}"],
+                 logs / "generate_console.log", f"generate {dataset} {run.n_mics} mics",
+                 cwd=REPO / "sydra")
+        for run in runs:
+            call([sys.executable, "scripts/split_dataset.py", "--src", str(data / "raw" / f"{run.n_mics}m"),
+                  "--dst", str(data)] + [f"--split={n}:{a}:{b}" for n, (a, b) in run.splits.items()],
+                 data / "logs" / "split_console.log", f"split {run.n_mics} mics")
+        (data / "raw").rmdir()
+
+        duration = config.get("output_duration_in_seconds")
+        for name, (start, end) in splits.items():
+            rows = json.loads((data / name / "metadata.json").read_text())
+            if len(rows) != end - start:
+                sys.exit(f"{name}: expected {end - start} samples, got {len(rows)}")
+            if duration is not None:
+                want = round(duration * config.base_sampling_rate)
+                for row in rows:
+                    for wav in (data / name / row["signals_dir"]).glob("*.wav"):
+                        if soundfile.info(str(wav)).frames != want:
+                            sys.exit(f"{wav}: expected {want} samples ({duration} s)")
+            log(f"     {name}: {len(rows)} samples" + (f", all files {duration} s" if duration else ""))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("experiment", help="config/experiment/<experiment>.yaml")
@@ -81,16 +134,21 @@ def main():
     exp = OmegaConf.load(exp_file).experiment
     e = f"+experiment={args.experiment}"
 
-    # Compose every call first: config errors and missing data stop before any run.
+    # Compose every call first, so config errors stop before any run.
     baselines = [Run("evaluate", [e, f"model={b}"]) for b in exp.baselines] \
         if "baselines" in stages else []
     neural = [(Run("train", [e, f"model={m}", f"training.seed={s}"]),
                Run("evaluate", [e, f"model={m}", f"training.seed={s}"]))
               for m in exp.models for s in exp.seeds] if "neural" in stages else []
-    missing = sorted({p for r in baselines + [r for pair in neural for r in pair]
-                      for p in r.splits if not Path(p, "metadata.json").is_file()})
-    if missing:
-        sys.exit("Missing dataset splits:\n  " + "\n  ".join(missing))
+    def check_splits():
+        missing = sorted({p for r in baselines + [r for pair in neural for r in pair]
+                          for p in r.splits if not Path(p, "metadata.json").is_file()})
+        if missing:
+            sys.exit("Missing dataset splits:\n  " + "\n  ".join(missing))
+
+    generation = Generation(exp.dataset) if "generate" in stages else None
+    if generation is None:
+        check_splits()
     partial = [str(t.run_dir) for t, ev in neural if not ev.csv.is_file() and t.run_dir.exists()]
     if partial:
         sys.exit("Interrupted runs (training dir without a per-sample CSV); remove them "
@@ -106,11 +164,11 @@ def main():
         log_file.write(line + "\n")
         log_file.flush()
 
-    def call(cmd, console_log, label):
+    def call(cmd, console_log, label, cwd=REPO):
         log(f"RUN  {label}")
         console_log.parent.mkdir(parents=True, exist_ok=True)
         with open(console_log, "a") as f:
-            proc = subprocess.Popen(cmd, cwd=REPO, stdout=subprocess.PIPE,
+            proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE,
                                     stderr=subprocess.STDOUT, text=True, bufsize=1)
             for line in proc.stdout:
                 sys.stdout.write(line)
@@ -124,11 +182,15 @@ def main():
     git = lambda *a: subprocess.run(["git", "-C", str(REPO), *a], capture_output=True,
                                     text=True).stdout.strip()
     dirty = " (dirty)" if git("status", "--porcelain", "--untracked-files=no") else ""
-    log(f"=== {exp.name}: stages {stages}, baselines {list(exp.baselines)}, "
+    log(f"=== {exp.name}: dataset {exp.dataset}, stages {stages}, baselines {list(exp.baselines)}, "
         f"models {list(exp.models)}, seeds {list(exp.seeds)}, WANDB_MODE={os.environ['WANDB_MODE']}")
     log(f"git {git('rev-parse', '--short', 'HEAD')}{dirty}")
     for line in git("submodule", "status", "--recursive").splitlines():
         log(f"    {line}")
+
+    if generation is not None:
+        generation.run(log, call)
+        check_splits()
 
     for r in baselines:
         if r.csv.is_file():
