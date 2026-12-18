@@ -2,10 +2,13 @@
 """Tables and Fig. 2-style bar plot for one experiment.
 
 Usage:
-    python scripts/analyze.py <experiment>     # e.g. paper_eyring_ismauto_hrand__dftfull
+    python scripts/analyze.py <experiment> [--dataset <dataset>]
 
 Reads experiments/<experiment>/{baselines,neural}/per_sample/*.csv (written by
-eval_baselines.sh and train_eval_neural.sh); either may be missing. Writes:
+evaluate.py); either may be missing. Adds CENTRE, a trivial baseline that always predicts
+the room centre, from datasets/<dataset>/test_*m/metadata.json; <dataset> comes from
+config/experiment/<experiment>.yaml or --dataset (older experiments), else CENTRE is
+skipped. Writes:
     tables/main_results.{csv,md}       mean L2 error per model x test set
     tables/per_seed_means.csv          one row per model x test set x seed
     tables/paired_vs_baselines.csv     per-sample neural - baseline, per seed
@@ -15,7 +18,8 @@ Only the headline models in MODELS are tabulated; other models found in the
 CSVs (e.g. readout ablations) are listed and ignored.
 """
 
-import sys
+import argparse
+import json
 from pathlib import Path
 
 import matplotlib
@@ -25,17 +29,19 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+import yaml
 
 
 REPO = Path(__file__).resolve().parents[1]
 
 DATASETS = ["test_4m", "test_5m", "test_6m", "test_7m"]
 DATASET_LABELS = {d: f"{d[5]} mics" for d in DATASETS}
-BASELINES = ["TDOA", "SLF"]
+BASELINES = ["CENTRE", "TDOA", "SLF"]
 NEURAL = ["GNN_GCC", "GNN_SLF", "MPNN_GCC", "MPNN_SLF"]
 MODELS = BASELINES + NEURAL
 MODEL_LABELS = {m: m.replace("_", "-") for m in MODELS}
 COLORS = {
+    "CENTRE": "#bdbdbd",
     "TDOA": "#8ecae6",
     "SLF": "#90be6d",
     "GNN_GCC": "#dd8452",
@@ -54,7 +60,7 @@ PAPER_TARGETS = {
 }
 
 
-def load_per_sample(exp):
+def load_per_sample(exp, dataset):
     dirs = [exp / "baselines" / "per_sample", exp / "neural" / "per_sample"]
     frames = []
     for directory in dirs:
@@ -68,6 +74,9 @@ def load_per_sample(exp):
     if not frames:
         raise SystemExit(f"No per-sample CSVs in {dirs[0]} or {dirs[1]}")
 
+    centre = centre_rows(dataset)
+    if centre is not None:
+        frames.append(centre)
     results = pd.concat(frames, ignore_index=True)
     missing = set(DATASETS) - set(results["dataset"])
     if missing:
@@ -83,6 +92,28 @@ def load_per_sample(exp):
     results["model"] = pd.Categorical(results["model"], categories=models, ordered=True)
     results["seed"] = pd.to_numeric(results["seed"], errors="coerce").astype("Int64")
     return results, models
+
+
+def centre_rows(dataset):
+    """Per-sample error of always predicting the room centre (x, y), or None if the test
+    metadata is not available."""
+    if dataset is None:
+        print("CENTRE skipped: no dataset (no experiment YAML; pass --dataset)")
+        return None
+    frames = []
+    for split in DATASETS:
+        path = REPO / "datasets" / dataset / split / "metadata.json"
+        if not path.is_file():
+            print(f"CENTRE skipped: missing {path}")
+            return None
+        meta = json.loads(path.read_text())
+        true = np.array([m["source_coordinates"][0][:2] for m in meta])
+        centre = np.array([m["room_dims"][:2] for m in meta]) / 2
+        frames.append(pd.DataFrame({
+            "value": np.hypot(*(true - centre).T), "model": "CENTRE", "metric": "l2",
+            "dataset": split, "sample_idx": np.arange(len(meta)), "seed": pd.NA,
+            "source_file": f"datasets/{dataset}/{split}/metadata.json"}))
+    return pd.concat(frames, ignore_index=True)
 
 
 def make_tables(results, tables):
@@ -144,7 +175,8 @@ def write_markdown(main_results, models, tables):
             "",
         ]
     lines += [
-        "TDOA and SLF are single runs.",
+        "Baselines are single runs. CENTRE always predicts the room centre (a floor every "
+        "method must clearly beat).",
         "",
         "| Method | 4 mics | 5 mics | 6 mics | 7 mics |",
         "|---|---:|---:|---:|---:|",
@@ -261,16 +293,21 @@ def plot(main_results, models, figures):
 
 
 def main():
-    if len(sys.argv) != 2:
-        raise SystemExit(__doc__)
-    exp = REPO / "experiments" / sys.argv[1]
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("experiment")
+    parser.add_argument("--dataset", help="test sets for CENTRE (default: experiment.dataset)")
+    args = parser.parse_args()
+    exp = REPO / "experiments" / args.experiment
     if not exp.is_dir():
         raise SystemExit(f"Missing experiment: {exp}")
+    exp_file = REPO / "config" / "experiment" / f"{args.experiment}.yaml"
+    dataset = args.dataset or (
+        yaml.safe_load(exp_file.read_text())["experiment"]["dataset"] if exp_file.is_file() else None)
     tables, figures = exp / "tables", exp / "figures"
     tables.mkdir(exist_ok=True)
     figures.mkdir(exist_ok=True)
 
-    results, models = load_per_sample(exp)
+    results, models = load_per_sample(exp, dataset)
     main_results = make_tables(results, tables)
     write_markdown(main_results, models, tables)
     write_paired(results, tables)
