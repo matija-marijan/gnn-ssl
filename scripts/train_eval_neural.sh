@@ -44,7 +44,8 @@ exec > >(tee -a "$OUT/run.log") 2>&1
 trap 'log "FAILED at line $LINENO: $BASH_COMMAND"' ERR
 log "EXPERIMENT=$EXPERIMENT MODELS=($MODELS) SEEDS=($SEEDS) WANDB_MODE=$WANDB_MODE"
 
-# Paper recipe guard: fails if config/train.yaml drifts from docs/SPEC.md.
+# Recipe guard: fails if config/train.yaml drifts from docs/SPEC.md (patience is a
+# per-experiment default, not checked: docs/PIPELINE_DESIGN.md §4).
 python - <<'PY' || fail "config/train.yaml does not match the paper recipe"
 from hydra import compose, initialize_config_dir
 import os
@@ -60,7 +61,6 @@ expected = {
     "training.use_learning_rate_scheduler": False,
     "training.early_stopping.enabled": True,
     "training.early_stopping.key_to_monitor": "validation_loss",
-    "training.early_stopping.patience_in_epochs": 3,
     "targets.type": "grid",
     "targets.loss": "l1",
     "targets.n_points_per_axis": 25,

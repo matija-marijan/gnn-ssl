@@ -111,8 +111,10 @@ def _create_torch_dataloaders(config):
     test_dataloader = None
 
     if dataset_paths["validation"]:
+        # config/train.yaml: fixed per-sample crops; null = redrawn every epoch (released code).
         val_dataloader = dataloader(config, dataset_paths["validation"],
-                                    batch_size=batch_size, n_workers=n_workers)
+                                    batch_size=batch_size, n_workers=n_workers,
+                                    crop_seed=config["training"]["validation_crop_seed"])
     
     if dataset_paths["test"]:
         test_dataloader = dataloader(config, dataset_paths["test"],

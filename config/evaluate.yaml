@@ -28,7 +28,7 @@ evaluation:
   batch_size: 32
 
   # Seeds the random 0.5 s crop per test set (same crops for every model and run).
-  # null = unseeded (all evals before 2026-12-06).
+  # null = unseeded (released code; all evals before 2026-12-06; paper-spec experiments).
   seed: 0
 
 inputs_eval:

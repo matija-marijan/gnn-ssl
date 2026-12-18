@@ -1,3 +1,6 @@
+import random
+from pathlib import Path
+
 import torch
 
 from torch.utils.data import DataLoader
@@ -8,16 +11,34 @@ from ..feature_extractors.metadata import format_metadata
 
 class DistributedSslDataset(SydraDataset):
     def __init__(self, dataset_dir, config,
-                 trim_signals_mode="random", flatten_metadata=True):
+                 trim_signals_mode="random", flatten_metadata=True,
+                 crop_seed=None):
         super().__init__(dataset_dir, config["sr"],
                          config["n_input_seconds"], trim_signals_mode)
 
         self.use_rt60_as_metadata = config["use_rt60_as_metadata"]
         self.flatten_metadata = flatten_metadata
 
+        # Fixed crops (DECISIONS 2026-12-18): with crop_seed set, each sample keeps one
+        # random offset, drawn from an RNG keyed by (crop_seed, split name, index), so
+        # the crop is the same every epoch and in every worker, model and run.
+        # crop_seed None leaves sydra's crop (redrawn on every load) untouched.
+        self.crop_seed = crop_seed
+        if crop_seed is not None:
+            if not self.trim_signals or trim_signals_mode != "random":
+                raise ValueError("crop_seed needs random trimming (n_input_seconds set)")
+            self.split_name = Path(dataset_dir).name
+            self.trim_signals = False  # sydra returns the full signal; cropped below
+
     def __getitem__(self, index):
 
         (x, y) = super().__getitem__(index)
+
+        if self.crop_seed is not None:
+            n = self.trim_signals_duration_in_samples
+            rng = random.Random(f"{self.crop_seed}:{self.split_name}:{index}")
+            start = rng.randint(0, x.shape[-1] - n)
+            x = x[..., start:start + n]
         # 1. Add metadata to input
 
         # Collapse channels and arrays
@@ -46,7 +67,7 @@ class DistributedSslDataset(SydraDataset):
 
 class DistributedSslDataLoader(DataLoader):
     def __init__(self, config, dataset_path, shuffle=False,
-                 batch_size=16, n_workers=1, **kwargs):
+                 batch_size=16, n_workers=1, crop_seed=None, **kwargs):
 
         self.config = config
         self.dataset_path = dataset_path
@@ -55,7 +76,7 @@ class DistributedSslDataLoader(DataLoader):
 
         dataset_config = config["dataset"]
         datasets = [
-            DistributedSslDataset(d, dataset_config)
+            DistributedSslDataset(d, dataset_config, crop_seed=crop_seed)
             for d in dataset_path
         ]
 
