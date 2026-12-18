@@ -1,29 +1,36 @@
-# Generic evaluation config: one model per call, chosen on the command line.
-#
-#   DATA_ROOT=<dataset dir> python evaluate.py --config-name evaluate \
-#     "+model@evaluation.models.GNN_GCC=gnn_gcc" \
-#     "+inputs_eval.checkpoint_paths.GNN_GCC=<run_dir>/best.ckpt"
-#
-# Controls (TDOA, SLF) need no checkpoint:
-#     "+model@evaluation.models.TDOA=tdoa_least_squares"
-#
-# Only list one trained model per call: evaluate.py builds every model under
-# evaluation.models but loads checkpoints only for keys in checkpoint_paths,
-# so extra networks would be scored with untrained weights.
+# Evaluation entry config. One call evaluates one model (one trained seed, or a classical
+# baseline) of an experiment on test_4m..test_7m (config/experiment/<name>.yaml overrides):
+#   python evaluate.py +experiment=<name> model=<model> training.seed=<s>
+#   python evaluate.py +experiment=<name> model=tdoa_least_squares     # baselines: no seed
+# Writes results.csv, outputs/*.png (error histograms) in the run dir and the per-sample
+# CSV read by scripts/analyze.py. Baseline model configs override the output layout and
+# set no checkpoint (config/model/{tdoa_least_squares,srp_phat}.yaml).
 defaults:
   - _self_
   - dataset
   - features
   - targets
+  - model: ???
+
+hydra:
+  run:
+    dir: ${evaluation.output_dir}/eval/${evaluation.run_name}
+  job:
+    chdir: true   # results.csv and outputs/ go to the run dir
+
+# Input/output paths (absolute: Hydra changes into the run dir).
+paths:
+  data: ${hydra:runtime.cwd}/datasets/${experiment.dataset}
+
+training:
+  seed: 0   # seed of the trained run to evaluate (checkpoint path, CSV seed column)
 
 evaluation:
   metrics:
     l2:
       class: gnn_ssl.metrics.SourceDistance
 
-  # Default test sets for every model; a model may override with its own evaluate_on.
   evaluate_on: [test_4m, test_5m, test_6m, test_7m]
-  models: {}
 
   batch_size: 32
 
@@ -31,10 +38,17 @@ evaluation:
   # null = unseeded (released code; all evals before 2026-12-06; paper-spec experiments).
   seed: 0
 
+  # Output layout (relative to the repo root); classical baselines override all three.
+  output_dir: experiments/${experiment.name}/neural
+  run_name: ${model.name}/seed${training.seed}        # run dir: <output_dir>/eval/<run_name>
+  csv_name: ${model.name}_seed${training.seed}        # <output_dir>/per_sample/<csv_name>.csv
+  per_sample_csv: ${hydra:runtime.cwd}/${evaluation.output_dir}/per_sample/${evaluation.csv_name}.csv
+
 inputs_eval:
   dataset_paths:
-    test_4m: ${oc.env:DATA_ROOT}/test_4m
-    test_5m: ${oc.env:DATA_ROOT}/test_5m
-    test_6m: ${oc.env:DATA_ROOT}/test_6m
-    test_7m: ${oc.env:DATA_ROOT}/test_7m
-  checkpoint_paths: {}
+    test_4m: ${paths.data}/test_4m
+    test_5m: ${paths.data}/test_5m
+    test_6m: ${paths.data}/test_6m
+    test_7m: ${paths.data}/test_7m
+  # Best checkpoint of the trained run (link written by train.py); null for baselines.
+  checkpoint_path: ${hydra:runtime.cwd}/experiments/${experiment.name}/neural/train/${model.name}/seed${training.seed}/best.ckpt

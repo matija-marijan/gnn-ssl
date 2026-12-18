@@ -1,3 +1,4 @@
+import os
 import random
 
 import matplotlib.pyplot as plt
@@ -66,27 +67,21 @@ def _evaluate_dataset(dataset_name: str, config: DictConfig, models: dict, metri
 
 
 def load_models(config):
-    evaluation_config = config["evaluation"]
-    inputs = config["inputs_eval"]
-
-    # 1. Load models
-    models = {}
-
-    for model_name, model_config in evaluation_config["models"].items():
-        # Per-model evaluate_on overrides the shared default in evaluation.evaluate_on
-        evaluate_on = model_config.get("evaluate_on", evaluation_config.get("evaluate_on"))
-        model_config = model_config["model"]
-        model = get_class(model_config["class"])(model_config)
-
-        models[model_name] = {
+    """The one model of this call (config/evaluate.yaml), keyed by its results label:
+    model.name in capitals (GNN_GCC, TDOA, ...), the model column of the CSVs."""
+    model_config = config["model"]
+    model = get_class(model_config["class"])(model_config)
+    models = {
+        model_config["name"].upper(): {
             "model": model.to(DEVICE).eval(),
-            "evaluate_on": evaluate_on
+            "evaluate_on": config["evaluation"]["evaluate_on"],
         }
-    
-    # 2. Load model checkpoints for trained methods (i.e. not classical signal processing ones)
-    for model_name, checkpoint_path in inputs["checkpoint_paths"].items():
-        if model_name in models:
-            load_checkpoint(models[model_name]["model"], checkpoint_path)
+    }
+
+    # Checkpoint for trained models; null for classical baselines
+    checkpoint_path = config["inputs_eval"]["checkpoint_path"]
+    if checkpoint_path is not None:
+        load_checkpoint(model, checkpoint_path)
 
     return models
 
@@ -173,7 +168,9 @@ def _plot_histograms(df: pd.DataFrame, dataset_name: str):
 
         ax.set_xlabel("Error (m)")
         ax.set_ylabel("Num. test cases")
-        plt.savefig(f"outputs/{dataset_name}_{metric_name}.pdf")
+        os.makedirs("outputs", exist_ok=True)
+        plt.savefig(f"outputs/{dataset_name}_{metric_name}.png")
+        plt.close(fig)
 
 
 @hydra.main(config_path="config", config_name="evaluate", version_base=None)
@@ -203,6 +200,22 @@ def main(config: DictConfig):
     results = pd.concat(results, ignore_index=True)
     
     results.to_csv("results.csv")
+    _write_per_sample(results, config)
+
+
+def _write_per_sample(results: pd.DataFrame, config: DictConfig):
+    """Per-sample CSV for scripts/analyze.py: results plus sample_idx (position in the
+    test set), seed and checkpoint of the trained run (empty for baselines), run label."""
+    checkpoint_path = config["inputs_eval"]["checkpoint_path"]
+    df = results.copy()
+    df["sample_idx"] = df.groupby("dataset", sort=False).cumcount()
+    df["seed"] = config["training"]["seed"] if checkpoint_path is not None else pd.NA
+    df["run_label"] = config["evaluation"]["run_name"]
+    df["checkpoint"] = checkpoint_path if checkpoint_path is not None else pd.NA
+    path = config["evaluation"]["per_sample_csv"]
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    df.to_csv(path, index=False)
+    print(f"Wrote {path}")
 
 
 def _dict_to_device(d, device):

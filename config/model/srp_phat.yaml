@@ -1,5 +1,15 @@
+# @package _global_
 model:
-  name: srp_phat
+  name: slf    # output label (eval/slf, per_sample/slf.csv, model column SLF)
   features: ${features}   # root block (config/README.md, Models)
   targets: ${targets}
   class: gnn_ssl.models.baselines.srp_phat.SrpPhat
+
+# Classical baseline: evaluated once per experiment (no training, no seed, no checkpoint);
+# output layout of config/evaluate.yaml for baselines.
+evaluation:
+  output_dir: experiments/${experiment.name}/baselines
+  run_name: ${model.name}
+  csv_name: ${model.name}
+inputs_eval:
+  checkpoint_path: null

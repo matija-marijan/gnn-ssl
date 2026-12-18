@@ -1,5 +1,15 @@
+# @package _global_
 model:
-  name: tdoa_least_squares
+  name: tdoa   # output label (eval/tdoa, per_sample/tdoa.csv, model column TDOA)
   features: ${features}   # root block (config/README.md, Models)
   targets: ${targets}
   class: gnn_ssl.models.baselines.tdoa_least_squares.TdoaLeastSquares
+
+# Classical baseline: evaluated once per experiment (no training, no seed, no checkpoint);
+# output layout of config/evaluate.yaml for baselines.
+evaluation:
+  output_dir: experiments/${experiment.name}/baselines
+  run_name: ${model.name}
+  csv_name: ${model.name}
+inputs_eval:
+  checkpoint_path: null

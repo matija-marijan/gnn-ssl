@@ -1,3 +1,5 @@
+import os
+
 import hydra
 import pytorch_lightning as pl
 import torch.cuda as torch_gpu
@@ -64,7 +66,7 @@ class Trainer(pl.Trainer):
         super().__init__(
             max_epochs=training_config["n_epochs"],
             callbacks=callbacks,
-            logger=_create_loggers(training_config),
+            logger=_create_loggers(config),
             accelerator=accelerator,
             strategy=strategy,
             log_every_n_steps=25,
@@ -82,6 +84,7 @@ class Trainer(pl.Trainer):
     def fit(self, train_dataloaders, val_dataloaders=None):
         super().fit(self._method, train_dataloaders,
                     val_dataloaders=val_dataloaders)
+        _link_best_checkpoint(self.checkpoint_callback.best_model_path)
 
     def fit_multiple(self, train_dataloaders, val_dataloaders=None):
         """Fit the model sequentially for multiple datasets"""
@@ -127,20 +130,31 @@ def _create_torch_dataloaders(config):
     )
 
 
-def _create_loggers(training_config):
+def _link_best_checkpoint(best_model_path):
+    """best.ckpt in the run dir (cwd): relative link to the best validation checkpoint,
+    the one evaluate.py loads (config/evaluate.yaml inputs_eval.checkpoint_path)."""
+    if not best_model_path:
+        raise RuntimeError("No best checkpoint was saved")
+    if os.path.lexists("best.ckpt"):
+        os.remove("best.ckpt")
+    os.symlink(os.path.relpath(best_model_path), "best.ckpt")
+    print(f"best.ckpt -> {os.path.relpath(best_model_path)}")
+
+
+def _create_loggers(config):
+    training_config = config["training"]
     loggers = [pl_loggers.TensorBoardLogger(save_dir=SAVE_DIR)]
 
     if "wandb" in training_config and training_config["wandb"]["enabled"]:
         wandb_cfg = training_config["wandb"]
-        # Optional grouping keys (set by scripts/train_eval_neural.sh); passed to wandb.init
+        # Grouping keys (config/train.yaml); passed to wandb.init
         extra = {}
         for key in ("group", "job_type"):
             if wandb_cfg.get(key) is not None:
                 extra[key] = wandb_cfg[key]
         if wandb_cfg.get("tags") is not None:
-            extra["tags"] = list(OmegaConf.to_container(wandb_cfg["tags"]))
-        if wandb_cfg.get("run_config") is not None:
-            extra["config"] = OmegaConf.to_container(wandb_cfg["run_config"])
+            extra["tags"] = list(OmegaConf.to_container(wandb_cfg["tags"], resolve=True))
+        extra["config"] = OmegaConf.to_container(config, resolve=True)
         loggers.append(
             pl_loggers.WandbLogger(
                 project=wandb_cfg["project"],

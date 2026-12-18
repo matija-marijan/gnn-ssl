@@ -1,10 +1,22 @@
-# Training defaults (docs/SPEC.md, "Training"). The model is chosen per call:
-#   DATA_ROOT=<dataset dir> python train.py --config-name train +model@_here_=gnn_gcc
+# Training defaults (docs/SPEC.md, "Training"). One call trains one model x seed of an
+# experiment (config/experiment/<name>.yaml overrides these defaults):
+#   python train.py +experiment=<name> model=<model> training.seed=<s>
 defaults:
   - _self_
   - dataset
   - features
   - targets
+  - model: ???
+
+hydra:
+  run:
+    dir: experiments/${experiment.name}/neural/train/${model.name}/seed${training.seed}
+  job:
+    chdir: true   # logs/ and checkpoints go to the run dir
+
+# Input paths (absolute: Hydra changes into the run dir).
+paths:
+  data: ${hydra:runtime.cwd}/datasets/${experiment.dataset}
 
 class: gnn_ssl.trainers.base.BaseTrainer
 
@@ -42,14 +54,25 @@ training:
 
   transfer_learning: false
 
+  # Weights & Biases (WANDB_MODE=offline|disabled in the environment); run config = the
+  # resolved Hydra config (train.py).
+  wandb:
+    enabled: true
+    project: GNN-SSL
+    run_name: ${experiment.name}_${model.name}_seed${training.seed}
+    group: ${experiment.name}/${model.name}   # the seeds of one model form a group
+    job_type: train
+    tags: ${experiment.tags}
+    log_model: false
+
 inputs_train:
   dataset_paths:
     training:
-      - ${oc.env:DATA_ROOT}/train_5m
-      - ${oc.env:DATA_ROOT}/train_7m
+      - ${paths.data}/train_5m
+      - ${paths.data}/train_7m
     validation:
-      - ${oc.env:DATA_ROOT}/val_5m
-      - ${oc.env:DATA_ROOT}/val_7m
+      - ${paths.data}/val_5m
+      - ${paths.data}/val_7m
     test:
-      - ${oc.env:DATA_ROOT}/test_5m
+      - ${paths.data}/test_5m
   checkpoint_path: null

@@ -1,0 +1,24 @@
+# @package _global_
+# cut1s cell: as paper_eyring_ismauto_h1, recordings cut to the first 1 s (DECISIONS 2026-12-15).
+# Run: python train.py / evaluate.py +experiment=paper_eyring_ismauto_h1_cut1s__dftfull model=<model> [training.seed=<s>]
+# Overrides config/train.yaml, config/evaluate.yaml, config/features.yaml (docs/PIPELINE_DESIGN.md §4).
+experiment:
+  name: paper_eyring_ismauto_h1_cut1s__dftfull   # output: experiments/<name>/
+  dataset: paper_eyring_ismauto_h1_cut1s   # input: datasets/<dataset>/
+  baselines: [tdoa_least_squares, srp_phat]
+  models: [gnn_gcc, gnn_slf, mpnn_gcc, mpnn_slf]
+  seeds: [0, 1, 2, 3, 4]
+  tags: [eyring, ismauto, h1, cut1s, dftfull]   # wandb
+
+features:
+  gcc_dft: full   # GCC-PHAT DFT: one DFT over the crop (released code; DECISIONS "DFT")
+
+# Paper-spec run recipe (released code; DECISIONS 2026-12-18 "run recipe frozen"). The
+# existing runs in experiments/<name>/ used test crop seed 0 (evaluation.seed: 0), so
+# results evaluated with this file are not paired with them.
+training:
+  early_stopping:
+    patience_in_epochs: 3        # paper §5.2
+  validation_crop_seed: null     # validation crops redrawn every epoch
+evaluation:
+  seed: null                     # test crops unseeded
