@@ -9,8 +9,9 @@ evaluate.py); either may be missing. Adds CENTRE, a trivial baseline that always
 the room centre, from datasets/<dataset>/test_*m/metadata.json; <dataset> comes from
 config/experiment/<experiment>.yaml or --dataset (older experiments), else CENTRE is
 skipped. Writes:
-    tables/main_results.{csv,md}       mean L2 error per model x test set
-    tables/per_seed_means.csv          one row per model x test set x seed
+    tables/main_results.{csv,md}       per model x test set: mean (headline), median, p90 and
+                                       accuracy @ ACC_THRESHOLDS of the L2 error
+    tables/per_seed_means.csv          the same metrics, one row per model x test set x seed
     tables/paired_vs_baselines.csv     per-sample neural - baseline, per seed
     tables/paired_vs_baselines_summary.csv
     figures/fig2_results.png
@@ -37,9 +38,9 @@ REPO = Path(__file__).resolve().parents[1]
 DATASETS = ["test_4m", "test_5m", "test_6m", "test_7m"]
 DATASET_LABELS = {d: f"{d[5]} mics" for d in DATASETS}
 BASELINES = ["CENTRE", "TDOA", "SLF"]
-NEURAL = ["GNN_GCC", "GNN_SLF", "MPNN_GCC", "MPNN_SLF"]
+NEURAL = ["GNN_GCC", "GNN_SLF", "MPNN_GCC", "MPNN_SLF", "NEURAL_SRP"]
 MODELS = BASELINES + NEURAL
-MODEL_LABELS = {m: m.replace("_", "-") for m in MODELS}
+MODEL_LABELS = {**{m: m.replace("_", "-") for m in MODELS}, "NEURAL_SRP": "Neural-SRP"}
 COLORS = {
     "CENTRE": "#bdbdbd",
     "TDOA": "#8ecae6",
@@ -48,6 +49,26 @@ COLORS = {
     "GNN_SLF": "#f4a261",
     "MPNN_GCC": "#9467bd",
     "MPNN_SLF": "#cdb4db",
+    "NEURAL_SRP": "#e76f51",
+}
+
+# Per-sample error summaries (m). Each is computed per model x test set x seed; neural rows
+# then report the mean and std (ddof=1) over seeds. Mean is the paper's metric; median is the
+# typical error; p90 the tail (90 % of samples are below it); acc_<t>m the share of samples
+# with error < t m.
+ACC_THRESHOLDS = [0.5, 1.0]
+METRICS = {
+    "mean": "mean",
+    "median": "median",
+    "p90": lambda v: v.quantile(0.9),
+    **{f"acc_{t:g}m": (lambda v, t=t: (v < t).mean()) for t in ACC_THRESHOLDS},
+}
+METRIC_TITLES = {
+    "mean": "Mean L2 error (m)",
+    "median": "Median L2 error (m)",
+    "p90": "90th percentile of the L2 error (m)",
+    **{f"acc_{t:g}m": f"Accuracy @ {t:g} m (% of samples with error < {t:g} m)"
+       for t in ACC_THRESHOLDS},
 }
 
 # Exact values from Fig. 2 of Grinstein et al. (2023), read from the bar
@@ -60,7 +81,7 @@ PAPER_TARGETS = {
 }
 
 
-def load_per_sample(exp, dataset):
+def load_per_sample(exp, dataset=None):
     dirs = [exp / "baselines" / "per_sample", exp / "neural" / "per_sample"]
     frames = []
     for directory in dirs:
@@ -119,7 +140,7 @@ def centre_rows(dataset):
 def make_tables(results, tables):
     per_seed = (
         results.groupby(["model", "dataset", "seed"], observed=True, dropna=False)["value"]
-        .agg(n="size", mean="mean", median="median", sample_std="std")
+        .agg(n="size", sample_std="std", **METRICS)
         .reset_index()
     )
 
@@ -137,6 +158,12 @@ def make_tables(results, tables):
     main_results = main_results.merge(
         grouped["sample_std"].mean().rename("mean_sample_std").reset_index(),
         on=["model", "dataset"])
+    for metric in METRICS:
+        if metric == "mean":
+            continue
+        extra = grouped[metric].agg(["mean", "std"])
+        extra.columns = [metric, f"{metric}_seed_std"]
+        main_results = main_results.merge(extra.reset_index(), on=["model", "dataset"])
 
     main_results["paper_target"] = [
         PAPER_TARGETS[m][DATASETS.index(d)] if m in PAPER_TARGETS else np.nan
@@ -164,37 +191,49 @@ def write_markdown(main_results, models, tables):
     lines = [
         "# Main results",
         "",
-        f"Mean L2 localization error in meters. Each cell is one test set with {n_text} samples.",
+        f"L2 localization error. Each cell is one test set with {n_text} samples.",
         "",
     ]
     if neural:
         seeds_text = "/".join(str(n) for n in n_seeds)
         lines += [
-            f"Neural rows show the mean of the {seeds_text} seed-level means; `±` is the "
-            "standard deviation across seeds (`ddof=1`).",
+            f"Neural rows show the mean over {seeds_text} seeds of each seed's value; `±` is "
+            "the standard deviation across seeds (`ddof=1`).",
             "",
         ]
     lines += [
         "Baselines are single runs. CENTRE always predicts the room centre (a floor every "
         "method must clearly beat).",
         "",
-        "| Method | 4 mics | 5 mics | 6 mics | 7 mics |",
-        "|---|---:|---:|---:|---:|",
+        "Mean is the paper's metric. Median is the typical error, p90 the tail (90 % of "
+        "samples are below it), accuracy @ t m the share of samples with error < t m.",
+        "",
     ]
-    for model in models:
-        sub = main_results[main_results["model"] == model].set_index("dataset")
-        cells = []
-        for dataset in DATASETS:
-            row = sub.loc[dataset]
-            if model in NEURAL and row["n_seeds"] > 1:
-                cells.append(f"{row['mean_error']:.3f} ± {row['seed_std']:.3f}")
-            else:
-                cells.append(f"{row['mean_error']:.3f}")
-        lines.append(f"| {MODEL_LABELS[model]} | " + " | ".join(cells) + " |")
+    columns = {"mean": ("mean_error", "seed_std"),
+               **{m: (m, f"{m}_seed_std") for m in METRICS if m != "mean"}}
+    for metric, (value_col, std_col) in columns.items():
+        percent = metric.startswith("acc_")
+        scale, digits = (100, 1) if percent else (1, 3)
+        lines += [
+            f"## {METRIC_TITLES[metric]}",
+            "",
+            "| Method | 4 mics | 5 mics | 6 mics | 7 mics |",
+            "|---|---:|---:|---:|---:|",
+        ]
+        for model in models:
+            sub = main_results[main_results["model"] == model].set_index("dataset")
+            cells = []
+            for dataset in DATASETS:
+                row = sub.loc[dataset]
+                cell = f"{scale * row[value_col]:.{digits}f}"
+                if model in NEURAL and row["n_seeds"] > 1:
+                    cell += f" ± {scale * row[std_col]:.{digits}f}"
+                cells.append(cell)
+            lines.append(f"| {MODEL_LABELS[model]} | " + " | ".join(cells) + " |")
+        lines.append("")
 
     lines += [
-        "",
-        "## Paper targets (Fig. 2, exact, from the PDF vector graphics)",
+        "## Paper targets (Fig. 2 mean L2 error (m), exact, from the PDF vector graphics)",
         "",
         "| Method | 4 mics | 5 mics | 6 mics | 7 mics |",
         "|---|---:|---:|---:|---:|",
@@ -204,7 +243,8 @@ def write_markdown(main_results, models, tables):
         lines.append(f"| {MODEL_LABELS[model]} | " + " | ".join(cells) + " |")
     lines += [
         "",
-        "The paper has no MPNN models. `ratio_to_paper` is in `main_results.csv`.",
+        "The paper has no MPNN or Neural-SRP models. `ratio_to_paper` is in "
+        "`main_results.csv`.",
         "",
     ]
     (tables / "main_results.md").write_text("\n".join(lines))
@@ -260,7 +300,7 @@ def write_paired(results, tables):
 def plot(main_results, models, figures):
     figure, axis = plt.subplots(figsize=(10.0, 4.8))
     x = np.arange(len(DATASETS)) * 1.2
-    width = 0.16
+    width = min(0.16, 1.0 / len(models))
     offsets = (np.arange(len(models)) - (len(models) - 1) / 2) * width
 
     for offset, model in zip(offsets, models):
