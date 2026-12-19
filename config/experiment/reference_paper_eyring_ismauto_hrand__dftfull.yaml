@@ -6,7 +6,7 @@ experiment:
   name: reference_paper_eyring_ismauto_hrand__dftfull
   dataset: paper_eyring_ismauto_hrand
   baselines: [tdoa_least_squares, srp_phat]
-  models: [gnn_gcc, gnn_slf, mpnn_gcc, mpnn_slf, neural_srp]   # neural_srp: external RN baseline (DECISIONS 2026-12-18)
+  models: [gnn_gcc, gnn_slf, mpnn_gcc, mpnn_slf]   # Neural-SRP removed 2026-12-19 (GPU memory, cost; DECISIONS 2026-12-19)
   seeds: [0, 1, 2, 3, 4]
   tags: [reference, eyring, ismauto, hrand, dftfull]
 
