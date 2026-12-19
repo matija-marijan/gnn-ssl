@@ -1,3 +1,6 @@
+# System requirement (not installed by conda/pip here): libsndfile. soundfile==0.11.0 bundles it only
+# for macOS/Windows; on Linux it loads the system library (soundfile.py: find_library('sndfile')),
+# e.g. `sudo dnf install libsndfile` / `sudo apt install libsndfile1`.
 name: gnn-ssl
 channels:
   - defaults
