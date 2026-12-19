@@ -21,8 +21,8 @@ paths:
 class: gnn_ssl.trainers.base.BaseTrainer
 
 # Paper §5.2: Adam, LR 5e-4, batch 32, ≤ 100 epochs, early stopping patience 3, no scheduler.
-# Defaults differ from the paper in patience (10) and fixed validation crops (DECISIONS
-# 2026-12-18); paper-spec experiments override both (docs/PIPELINE_DESIGN.md §4.1).
+# Defaults differ from the paper in patience (5, DECISIONS 2026-12-19) and fixed validation
+# crops (DECISIONS 2026-12-18); paper-spec experiments override both (docs/PIPELINE_DESIGN.md §4.1).
 training:
   seed: 0
   # Fixed validation crops: one random 0.5 s offset per validation sample from a
@@ -50,7 +50,7 @@ training:
     enabled: true
     key_to_monitor: validation_loss
     min_delta: 0
-    patience_in_epochs: 10   # paper §5.2: 3 (paper-spec experiments override)
+    patience_in_epochs: 5    # paper §5.2: 3 (paper-spec experiments override); 10 until 2026-12-19
 
   transfer_learning: false
 
