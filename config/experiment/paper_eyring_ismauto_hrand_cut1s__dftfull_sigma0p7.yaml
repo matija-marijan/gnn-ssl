@@ -1,0 +1,21 @@
+# @package _global_
+# Target-width ablation (DECISIONS 2026-12-19 "sigma ablation"): as
+# paper_eyring_ismauto_hrand_cut1s__dftfull (σ = 1.0, paper Eq. 6) but targets.sigma: 0.7.
+# Target = exp(-distance / sigma^2) on the 25 x 25 grid (pysoundloc target_grids.py); half
+# height at sigma^2 ln 2 m. Baselines are target-independent: taken from the σ = 1.0 experiment.
+# Default run recipe (patience 5, fixed validation crops, test crop seed 0). Choose σ on
+# validation localisation error, not test error.
+# Run: python scripts/run.py paper_eyring_ismauto_hrand_cut1s__dftfull_sigma0p7
+experiment:
+  name: paper_eyring_ismauto_hrand_cut1s__dftfull_sigma0p7   # output: experiments/<name>/
+  dataset: paper_eyring_ismauto_hrand_cut1s   # input: datasets/<dataset>/ (shared with σ = 1.0)
+  baselines: []
+  models: [gnn_gcc, gnn_slf]
+  seeds: [0, 1, 2]
+  tags: [eyring, ismauto, hrand, cut1s, dftfull, sigma0p7]   # wandb
+
+features:
+  gcc_dft: full   # GCC-PHAT DFT: one DFT over the crop (released code; DECISIONS "DFT")
+
+targets:
+  sigma: 0.7   # paper Eq. 6: exp(-distance), i.e. 1.0

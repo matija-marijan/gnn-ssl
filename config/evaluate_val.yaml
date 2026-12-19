@@ -1,0 +1,22 @@
+# Validation evaluation: evaluate.yaml scored on val_5m / val_7m instead of the test sets.
+# For choosing hyperparameters on validation localisation error (e.g. target sigma;
+# DECISIONS 2026-12-19 "validation evaluation"), never on test error:
+#   python evaluate.py --config-name evaluate_val +experiment=<name> model=<model> training.seed=<s>
+# Same checkpoint and seeded crops (evaluation.seed) as evaluate.yaml. Outputs go next to the
+# test outputs but apart from them, so scripts/analyze.py and scripts/explore.py ignore them:
+#   run dir        <output_dir>/eval/<model.name>/seed<s>_val
+#   per-sample CSV <output_dir>/per_sample_val/<model.name>_seed<s>.csv
+# Meant for trained models; not part of the paper pipeline (scripts/run.py does not call it).
+defaults:
+  - evaluate
+  - _self_
+
+evaluation:
+  evaluate_on: [val_5m, val_7m]
+  run_name: ${model.name}/seed${training.seed}_val
+  per_sample_csv: ${hydra:runtime.cwd}/${evaluation.output_dir}/per_sample_val/${evaluation.csv_name}.csv
+
+inputs_eval:
+  dataset_paths:
+    val_5m: ${paths.data}/val_5m
+    val_7m: ${paths.data}/val_7m
