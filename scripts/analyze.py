@@ -5,9 +5,9 @@ Usage:
     python scripts/analyze.py <experiment> [--dataset <dataset>]
 
 Reads experiments/<experiment>/{baselines,neural}/per_sample/*.csv (written by
-evaluate.py); either may be missing. Adds CENTRE, a trivial baseline that always predicts
-the room centre, from datasets/<dataset>/test_*m/metadata.json; <dataset> comes from
-config/experiment/<experiment>.yaml or --dataset (older experiments), else CENTRE is
+evaluate.py); either may be missing. Adds CENTER, a trivial baseline that always predicts
+the room center, from datasets/<dataset>/test_*m/metadata.json; <dataset> comes from
+config/experiment/<experiment>.yaml or --dataset (older experiments), else CENTER is
 skipped. Writes:
     tables/main_results.{csv,md}       per model x test set: mean (headline), median, p90 and
                                        accuracy @ ACC_THRESHOLDS of the L2 error
@@ -37,12 +37,12 @@ REPO = Path(__file__).resolve().parents[1]
 
 DATASETS = ["test_4m", "test_5m", "test_6m", "test_7m"]
 DATASET_LABELS = {d: f"{d[5]} mics" for d in DATASETS}
-BASELINES = ["CENTRE", "TDOA", "SLF"]
+BASELINES = ["CENTER", "TDOA", "SLF"]
 NEURAL = ["GNN_GCC", "GNN_SLF", "MPNN_GCC", "MPNN_SLF", "NEURAL_SRP"]
 MODELS = BASELINES + NEURAL
 MODEL_LABELS = {**{m: m.replace("_", "-") for m in MODELS}, "NEURAL_SRP": "Neural-SRP"}
 COLORS = {
-    "CENTRE": "#bdbdbd",
+    "CENTER": "#bdbdbd",
     "TDOA": "#8ecae6",
     "SLF": "#90be6d",
     "GNN_GCC": "#dd8452",
@@ -116,22 +116,22 @@ def load_per_sample(exp, dataset=None):
 
 
 def centre_rows(dataset):
-    """Per-sample error of always predicting the room centre (x, y), or None if the test
+    """Per-sample error of always predicting the room center (x, y), or None if the test
     metadata is not available."""
     if dataset is None:
-        print("CENTRE skipped: no dataset (no experiment YAML; pass --dataset)")
+        print("CENTER skipped: no dataset (no experiment YAML; pass --dataset)")
         return None
     frames = []
     for split in DATASETS:
         path = REPO / "datasets" / dataset / split / "metadata.json"
         if not path.is_file():
-            print(f"CENTRE skipped: missing {path}")
+            print(f"CENTER skipped: missing {path}")
             return None
         meta = json.loads(path.read_text())
         true = np.array([m["source_coordinates"][0][:2] for m in meta])
         centre = np.array([m["room_dims"][:2] for m in meta]) / 2
         frames.append(pd.DataFrame({
-            "value": np.hypot(*(true - centre).T), "model": "CENTRE", "metric": "l2",
+            "value": np.hypot(*(true - centre).T), "model": "CENTER", "metric": "l2",
             "dataset": split, "sample_idx": np.arange(len(meta)), "seed": pd.NA,
             "source_file": f"datasets/{dataset}/{split}/metadata.json"}))
     return pd.concat(frames, ignore_index=True)
@@ -202,7 +202,7 @@ def write_markdown(main_results, models, tables):
             "",
         ]
     lines += [
-        "Baselines are single runs. CENTRE always predicts the room centre (a floor every "
+        "Baselines are single runs. CENTER always predicts the room center (a floor every "
         "method must clearly beat).",
         "",
         "Mean is the paper's metric. Median is the typical error, p90 the tail (90 % of "
@@ -300,10 +300,19 @@ def write_paired(results, tables):
 def plot(main_results, models, figures):
     figure, axis = plt.subplots(figsize=(10.0, 4.8))
     x = np.arange(len(DATASETS)) * 1.2
-    width = min(0.16, 1.0 / len(models))
-    offsets = (np.arange(len(models)) - (len(models) - 1) / 2) * width
+    bars = [m for m in models if m != "CENTER"]
+    width = min(0.16, 1.0 / len(bars))
+    offsets = (np.arange(len(bars)) - (len(bars) - 1) / 2) * width
 
-    for offset, model in zip(offsets, models):
+    # CENTER: a dashed line across each bar group instead of a bar; its value differs slightly
+    # per mic count (each count has its own test set)
+    if "CENTER" in models:
+        sub = main_results[main_results["model"] == "CENTER"].set_index("dataset").reindex(DATASETS)
+        half = len(bars) * width / 2 + 0.04
+        axis.hlines(sub["mean_error"].to_numpy(float), x - half, x + half, colors="black",
+                    linestyles="--", linewidth=1.0, zorder=3, label=MODEL_LABELS["CENTER"])
+
+    for offset, model in zip(offsets, bars):
         sub = main_results[main_results["model"] == model].set_index("dataset").reindex(DATASETS)
         errors = sub["seed_std"].fillna(0.0).to_numpy(float) if model in NEURAL else None
         axis.bar(
@@ -326,7 +335,7 @@ def plot(main_results, models, figures):
     axis.set_ylim(0, main_results["mean_error"].max() + 0.30)
     axis.grid(axis="y", linestyle=":", alpha=0.6)
     axis.set_axisbelow(True)
-    axis.legend(ncol=2, frameon=False)
+    axis.legend(frameon=False, loc="upper left", bbox_to_anchor=(1.01, 1.0))
     figure.tight_layout()
     figure.savefig(figures / "fig2_results.png", dpi=200, bbox_inches="tight")
     plt.close(figure)
@@ -335,7 +344,7 @@ def plot(main_results, models, figures):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("experiment")
-    parser.add_argument("--dataset", help="test sets for CENTRE (default: experiment.dataset)")
+    parser.add_argument("--dataset", help="test sets for CENTER (default: experiment.dataset)")
     args = parser.parse_args()
     exp = REPO / "experiments" / args.experiment
     if not exp.is_dir():

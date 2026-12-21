@@ -103,7 +103,7 @@ def summarise(crops, exp, dataset):
     except SystemExit:
         print("No per-sample results: summary skipped")
         return
-    results = results[results["model"] != "CENTRE"].copy()
+    results = results[results["model"] != "CENTER"].copy()
     results["dataset"] = results["dataset"].astype(str)
     results["model"] = results["model"].astype(str)
     errors = (results.groupby(["model", "dataset", "sample_idx"])["value"].mean()
