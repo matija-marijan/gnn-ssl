@@ -1,0 +1,16 @@
+# @package _global_
+# Height test on cut1s: as paper_eyring_ismauto_h1_cut1s__dftfull (DECISIONS 2026-12-15) but with the
+# reference run recipe = config defaults (docs/SPEC.md rule 6: patience 5, fixed validation crops,
+# test crop seed 0), so it pairs with reference_paper_eyring_ismauto_hrand_cut1s__dftfull
+# (h1 vs hrand: does height cost SLF more than the NNs? DECISIONS 2026-12-21).
+# Run: python scripts/run.py reference_paper_eyring_ismauto_h1_cut1s__dftfull
+experiment:
+  name: reference_paper_eyring_ismauto_h1_cut1s__dftfull   # output: experiments/<name>/
+  dataset: paper_eyring_ismauto_h1_cut1s   # input: datasets/<dataset>/ (exists on the remote)
+  baselines: [tdoa_least_squares, srp_phat]
+  models: [gnn_gcc, gnn_slf, mpnn_gcc, mpnn_slf]
+  seeds: [0, 1, 2, 3, 4]
+  tags: [reference, eyring, ismauto, h1, cut1s, dftfull]   # wandb
+
+features:
+  gcc_dft: full   # GCC-PHAT DFT: one DFT over the crop (released code; DECISIONS "DFT")

@@ -1,7 +1,7 @@
 # @package _global_
-# Frozen 2-D reference: the replication reference cell rerun with the default run recipe
-# (config/train.yaml, config/evaluate.yaml: patience 5 since 2026-12-19, fixed validation crops, test crop
-# seed 0). The paper-spec version is paper_eyring_ismauto_hrand__dftfull.
+# 2-D replication anchor: the reference cell (eyring_ismauto_hrand) with the reference run recipe =
+# config defaults (docs/SPEC.md rule 6: patience 5 since 2026-12-19, fixed validation crops, test crop
+# seed 0). The paper-spec version (patience 3) is paper_eyring_ismauto_hrand__dftfull.
 experiment:
   name: reference_paper_eyring_ismauto_hrand__dftfull
   dataset: paper_eyring_ismauto_hrand

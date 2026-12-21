@@ -1,0 +1,18 @@
+# @package _global_
+# cut1s on the reference cell: as paper_eyring_ismauto_hrand, recordings cut to the first 1 s
+# (DECISIONS 2026-12-19). Reference run recipe = config defaults (docs/SPEC.md rule 6: patience 5,
+# fixed validation crops, test crop seed 0); paired with reference_paper_eyring_ismauto_hrand__dftfull.
+# Renamed 2026-12-21 from paper_eyring_ismauto_hrand_cut1s__dftfull (run records, wandb names and
+# the per-sample `checkpoint` column keep the old name; DECISIONS 2026-12-21 "reference_ prefix").
+# Run: python train.py / evaluate.py +experiment=reference_paper_eyring_ismauto_hrand_cut1s__dftfull model=<model> [training.seed=<s>]
+# Overrides config/train.yaml, config/evaluate.yaml, config/features.yaml (docs/PIPELINE_DESIGN.md §4).
+experiment:
+  name: reference_paper_eyring_ismauto_hrand_cut1s__dftfull   # output: experiments/<name>/
+  dataset: paper_eyring_ismauto_hrand_cut1s   # input: datasets/<dataset>/
+  baselines: [tdoa_least_squares, srp_phat]
+  models: [gnn_gcc, gnn_slf, mpnn_gcc, mpnn_slf]
+  seeds: [0, 1, 2, 3, 4]
+  tags: [reference, eyring, ismauto, hrand, cut1s, dftfull]   # wandb
+
+features:
+  gcc_dft: full   # GCC-PHAT DFT: one DFT over the crop (released code; DECISIONS "DFT")
