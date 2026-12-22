@@ -1,0 +1,18 @@
+# @package _global_
+# Uncut h1 at the reference run recipe = config defaults (docs/SPEC.md rule 6: patience 5, fixed
+# validation crops, test crop seed 0). Fills the missing corner of cut x height at one recipe:
+# with reference_paper_eyring_ismauto_hrand__dftfull (height, uncut),
+# reference_paper_eyring_ismauto_h1_cut1s__dftfull (tail, h1) and
+# reference_paper_eyring_ismauto_hrand_cut1s__dftfull (DECISIONS 2026-12-22). Same draws as the cut1s h1
+# dataset; the paper-spec version of this cell is the grid cell paper_eyring_ismauto_h1__dftfull.
+# Run: python scripts/run.py reference_paper_eyring_ismauto_h1__dftfull
+experiment:
+  name: reference_paper_eyring_ismauto_h1__dftfull   # output: experiments/<name>/
+  dataset: paper_eyring_ismauto_h1   # input: datasets/<dataset>/ (config/sydra/sydra_paper_eyring_ismauto_h1.yaml)
+  baselines: [tdoa_least_squares, srp_phat]
+  models: [gnn_gcc, gnn_slf, mpnn_gcc, mpnn_slf]
+  seeds: [0, 1, 2, 3, 4]
+  tags: [reference, eyring, ismauto, h1, dftfull]   # wandb
+
+features:
+  gcc_dft: full   # GCC-PHAT DFT: one DFT over the crop (released code; DECISIONS "DFT")

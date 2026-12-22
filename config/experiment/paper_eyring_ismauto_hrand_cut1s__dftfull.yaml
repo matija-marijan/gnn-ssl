@@ -1,0 +1,28 @@
+# @package _global_
+# cut1s hrand at the paper-spec run recipe (patience 3, validation crops redrawn every epoch).
+# Fills the missing corner of cut x height at the paper-spec recipe, next to
+# paper_eyring_ismauto_hrand__dftfull and paper_eyring_ismauto_h1_cut1s__dftfull; paired (same test crops)
+# with reference_paper_eyring_ismauto_hrand_cut1s__dftfull for the recipe effect on hrand
+# (measured on cut1s h1: 0.04-0.09 m, DECISIONS 2026-12-22).
+# Name clash: reference_paper_eyring_ismauto_hrand_cut1s__dftfull was called this until 2026-12-21; its
+# wandb runs (2026-12-20) and the per-sample `checkpoint` column carry this name. The `paperspec`
+# tag marks the new wandb runs.
+# Run: python scripts/run.py paper_eyring_ismauto_hrand_cut1s__dftfull
+experiment:
+  name: paper_eyring_ismauto_hrand_cut1s__dftfull   # output: experiments/<name>/
+  dataset: paper_eyring_ismauto_hrand_cut1s   # input: datasets/<dataset>/
+  baselines: [tdoa_least_squares, srp_phat]
+  models: [gnn_gcc, gnn_slf, mpnn_gcc, mpnn_slf]
+  seeds: [0, 1, 2, 3, 4]
+  tags: [paperspec, eyring, ismauto, hrand, cut1s, dftfull]   # wandb
+
+features:
+  gcc_dft: full   # GCC-PHAT DFT: one DFT over the crop (released code; DECISIONS "DFT")
+
+# Paper-spec training recipe (released code; DECISIONS 2026-12-18 "run recipe frozen").
+# Test crops stay seeded (evaluation.seed: 0, the default), as in every existing paper_* run, so
+# results pair with the reference_ run on the same dataset.
+training:
+  early_stopping:
+    patience_in_epochs: 3        # paper §5.2
+  validation_crop_seed: null     # validation crops redrawn every epoch
