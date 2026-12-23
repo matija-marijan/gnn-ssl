@@ -44,6 +44,12 @@ evaluation:
   csv_name: ${model.name}_seed${training.seed}        # <output_dir>/per_sample/<csv_name>.csv
   per_sample_csv: ${hydra:runtime.cwd}/${evaluation.output_dir}/per_sample/${evaluation.csv_name}.csv
 
+  # Save the raw output grids (soft-argmax check, DECISIONS 2026-12-23): one <dataset>.npz per
+  # test set in grids_dir (grid, argmax pred, room_dims, source_coordinates; per-sample CSV row
+  # order). Grid models and SLF only (TDOA has no grid). Off by default; ~25 MB per 10,000 samples.
+  save_grids: false
+  grids_dir: ${hydra:runtime.cwd}/${evaluation.output_dir}/grids/${evaluation.csv_name}
+
 inputs_eval:
   dataset_paths:
     test_4m: ${paths.data}/test_4m

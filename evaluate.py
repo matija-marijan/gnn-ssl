@@ -3,6 +3,7 @@ import random
 
 import matplotlib.pyplot as plt
 import hydra
+import numpy as np
 import pandas as pd
 import seaborn as sns
 import torch
@@ -17,13 +18,13 @@ from gnn_ssl.models.base.utils import load_checkpoint
 DEVICE = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 
 
-def _compute_batch_metrics(batch, batch_idx, models, metrics):
+def _compute_batch_metrics(batch, batch_idx, models, metrics, save_grids=False):
     x, y = batch[0]
 
     x = _dict_to_device(x, DEVICE)
     y = _dict_to_device(y, DEVICE)
     
-    results, predictions = {}, {}
+    results, predictions, grids = {}, {}, {}
 
     for model_name, model in models.items():
         x_model = _clone_dict(x)
@@ -37,7 +38,16 @@ def _compute_batch_metrics(batch, batch_idx, models, metrics):
                 results[model_name].update(values)
             else:
                 results[model_name][metric_name] = values.detach().cpu()
-    return results, predictions
+        # Raw output grid (evaluation.save_grids); grid models and SLF only (TDOA has none).
+        # Targets are read after the metrics, which reduce them to (batch, 2).
+        if save_grids and "grid" in y_hat:
+            grids[model_name] = {
+                "grid": y_hat["grid"].detach().cpu(),
+                "pred": predictions[model_name],
+                "room_dims": x["metadata"]["global"]["room_dims"][:, :2].detach().cpu(),
+                "source_coordinates": y["source_coordinates"].reshape(-1, y["source_coordinates"].shape[-1])[:, :2].detach().cpu(),
+            }
+    return results, predictions, grids
 
 
 def _evaluate_dataset(dataset_name: str, config: DictConfig, models: dict, metrics: dict, batch_size: int):
@@ -63,7 +73,8 @@ def _evaluate_dataset(dataset_name: str, config: DictConfig, models: dict, metri
         random.seed(seed)
         torch.manual_seed(seed)
 
-    metrics = _compute_metrics(dataset_name, dataset, models, metrics)
+    grids_dir = config["evaluation"]["grids_dir"] if config["evaluation"].get("save_grids") else None
+    metrics = _compute_metrics(dataset_name, dataset, models, metrics, grids_dir)
 
     return metrics
 
@@ -99,16 +110,22 @@ def _load_metrics(config):
     return metrics
 
 
-def _compute_metrics(dataset_name: str, dataloader: DataLoader, models: dict, metrics: dict):
+def _compute_metrics(dataset_name: str, dataloader: DataLoader, models: dict, metrics: dict,
+                     grids_dir: str = None):
     if not models:
         return pd.DataFrame()
 
     # 1. Compute metrics for all batches
-    batch_metrics, batch_predictions = [], []
+    batch_metrics, batch_predictions, batch_grids = [], [], []
     for i, batch in enumerate(tqdm(dataloader)):
-        results, predictions = _compute_batch_metrics(batch, i, models, metrics)
+        results, predictions, grids = _compute_batch_metrics(
+            batch, i, models, metrics, save_grids=grids_dir is not None)
         batch_metrics.append(results)
         batch_predictions.append(predictions)
+        batch_grids.append(grids)
+
+    if grids_dir is not None:
+        _save_grids(batch_grids, dataset_name, grids_dir)
 
     # 2. Group metrics for all batches
     metrics = _group_batch_metrics(batch_metrics, batch_predictions, dataset_name)
@@ -145,6 +162,22 @@ def _group_batch_metrics(batch_metrics: list, batch_predictions: list, dataset_n
             df_metrics.append(df)
 
     return pd.concat(df_metrics)
+
+
+def _save_grids(batch_grids: list, dataset_name: str, grids_dir: str):
+    """Raw output grids of one test set (evaluation.save_grids): <grids_dir>/<dataset>.npz with
+    grid (N, n, n), pred (N, 2) (the argmax decoding the metrics scored), room_dims (N, 2),
+    source_coordinates (N, 2); rows in per-sample CSV order (sample_idx). One model per call."""
+    for model_name in batch_grids[0].keys():
+        arrays = {
+            key: torch.cat([g[model_name][key] for g in batch_grids]).numpy()
+            for key in batch_grids[0][model_name].keys()
+        }
+        arrays["grid"] = arrays["grid"].astype(np.float32)
+        os.makedirs(grids_dir, exist_ok=True)
+        path = os.path.join(grids_dir, f"{dataset_name}.npz")
+        np.savez(path, model=model_name, **arrays)
+        print(f"Wrote {path}")
 
 
 def _plot_histograms(df: pd.DataFrame, dataset_name: str):
