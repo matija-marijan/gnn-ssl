@@ -1,0 +1,18 @@
+# @package _global_
+# 0e architecture screen, wave 1 (DECISIONS 2026-12-25 "0e plan updated"), on the h1 cut1s benchmark cell.
+# Same dataset, reference run recipe (config defaults, docs/SPEC.md rule 6) and test crops as
+# reference_paper_eyring_ismauto_h1_cut1s__dftfull, so its seeds 0-2 are the paired controls.
+# Outside the naming scheme, like gnn_slf_bs4_check. No baselines (they are in the benchmark folder);
+# run with --stages neural (analyze.py knows only the benchmark models). Wave-1 models are added
+# to the list as they are written; run.py skips finished runs.
+# Run: python scripts/run.py screen0e_h1_cut1s --stages neural
+experiment:
+  name: screen0e_h1_cut1s   # output: experiments/<name>/
+  dataset: paper_eyring_ismauto_h1_cut1s   # input: datasets/<dataset>/ (exists on the remote)
+  baselines: []
+  models: [mpnn_gcc_uniform, mpnn_slf_uniform]
+  seeds: [0, 1, 2]
+  tags: [screen0e, wave1, reference, eyring, ismauto, h1, cut1s, dftfull]   # wandb
+
+features:
+  gcc_dft: full   # GCC-PHAT DFT: one DFT over the crop (as the benchmark; DECISIONS "DFT")

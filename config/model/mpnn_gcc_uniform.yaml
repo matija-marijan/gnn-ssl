@@ -1,0 +1,26 @@
+# @package _global_
+model:
+  name: mpnn_gcc_uniform
+  features: ${features}   # root block (config/README.md, Models)
+  targets: ${targets}
+  class: gnn_ssl.models.mpnn_gcc.MPNN_GCC
+  is_metadata_aware: true
+
+  n_pairwise_features: 625
+  n_edge_bins: 200
+  emb_dim: 128
+  node_hid: 128
+
+  # Relation-branch skip: raw pair features (GNN-GCC's 209-d input) are fed to
+  # the pairwise relation network alongside the message-passed node embeddings.
+  pair_skip: raw             # none | raw | encoded
+  # 0e wave 1 (DECISIONS 2026-12-25 "0e plan updated"): MPNN-GCC with uniform GCN edge
+  # weights: every node receives the same global mean (DECISIONS 2026-12-24 "MPNN message anatomy").
+  edge_weighting: uniform
+
+  activation: relu
+  output_activation: null
+  init_layers: false
+  batch_norm: false
+  dropout_rate: 0.0
+  n_layers: 3

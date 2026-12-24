@@ -1,0 +1,27 @@
+# @package _global_
+model:
+  name: mpnn_slf_uniform
+  features: ${features}   # root block (config/README.md, Models)
+  targets: ${targets}
+  class: gnn_ssl.models.mpnn_slf.MPNN_SLF
+  is_metadata_aware: true
+
+  n_edge_features: 625
+  n_correlation_neighbours: 10
+  normalize_slf: false
+  emb_dim: 128
+  node_hid: 128
+
+  # Match MPNN-GCC's relation-branch skip; only the edge signal feature changes.
+  pair_skip: raw
+  # 0e wave 1 (DECISIONS 2026-12-25 "0e plan updated"): MPNN-SLF with uniform GCN edge
+  # weights: every node receives the same global mean (DECISIONS 2026-12-24 "MPNN message anatomy").
+  edge_weighting: uniform
+
+  n_pairwise_features: 625
+  activation: relu
+  output_activation: null
+  init_layers: false
+  batch_norm: false
+  dropout_rate: 0.0
+  n_layers: 3
