@@ -1,0 +1,10 @@
+# @package _global_
+# 0e wave 1 (DECISIONS 2026-12-25 "0e plan updated"): residual SLF: GNN-SLF that outputs the
+# SLF baseline's map (summed per-pair SLF, rescaled to [0, 1]) + a learned correction that
+# starts at zero. Model: gnn_ssl/models/residual_slf.py. Same parameters as GNN-SLF.
+defaults:
+  - gnn_slf
+
+model:
+  name: residual_slf
+  class: gnn_ssl.models.residual_slf.ResidualSlfNet
