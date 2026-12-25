@@ -1,0 +1,13 @@
+# @package _global_
+# 0e wave 1 (DECISIONS 2026-12-25 "0e plan updated", user's E): GNN-SLF + the coordinate loss
+# only (gnn_ssl/coordinate_loss.py); does the loss help on its own? Reported with argmax.
+defaults:
+  - gnn_slf
+
+model:
+  name: gnn_slf_coord
+
+targets:
+  loss_class: gnn_ssl.coordinate_loss.GridCoordinateLoss
+  coordinate_loss_weight: 10.0   # lambda, as g2c_*_coord (G2C-NET Eq. 11)
+  coordinate_window_radius: 2    # R: 5x5 window (G2C-NET Eq. 9)
