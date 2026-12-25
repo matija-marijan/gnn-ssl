@@ -10,9 +10,27 @@ experiment:
   name: screen0e_hrand_cut1s   # output: experiments/<name>/
   dataset: paper_eyring_ismauto_hrand_cut1s   # input: datasets/<dataset>/ (exists on the remote)
   baselines: []
-  models: [mpnn_gcc_uniform, mpnn_slf_uniform]
+  models: [mpnn_gcc_uniform, mpnn_slf_uniform, g2c_gcc, g2c_slf, g2c_gcc_coord, g2c_slf_coord, gnn_slf_coord, residual_slf]
   seeds: [0, 1, 2]
   tags: [screen0e, wave1, reference, eyring, ismauto, hrand, cut1s, dftfull]   # wandb
+  # Read by scripts/compare_screen.py only (DECISIONS 2026-12-24 "0e screening protocol"):
+  controls: reference_paper_eyring_ismauto_hrand_cut1s__dftfull   # experiment holding the parents' runs
+  gate: main   # main = must gain: gain > max(parent's seed std, 10 % of its error) and >= 2/3 seeds better
+  parents:   # candidate: parent (looked up in this experiment first, then in controls)
+    mpnn_gcc_uniform: mpnn_gcc
+    mpnn_slf_uniform: mpnn_slf
+    g2c_gcc: gnn_gcc
+    g2c_slf: gnn_slf
+    g2c_gcc_coord: g2c_gcc
+    g2c_slf_coord: g2c_slf
+    gnn_slf_coord: gnn_slf
+    residual_slf: gnn_slf
 
 features:
   gcc_dft: full   # GCC-PHAT DFT: one DFT over the crop (as the benchmark; DECISIONS "DFT")
+
+# Test evals save the output grids (≈ 36 MB per run): peak sharpness per candidate and the
+# soft-argmax side number of the coordinate-loss models (DECISIONS 2026-12-25). Validation evals
+# pass evaluation.save_grids=false. Runs before 2026-12-25 (mpnn_*_uniform) have no grids.
+evaluation:
+  save_grids: true
