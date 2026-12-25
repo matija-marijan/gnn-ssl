@@ -1,0 +1,11 @@
+# @package _global_
+# 0e wave 1 (DECISIONS 2026-12-25 "0e plan updated"): G2C-NET pooling, adapted (Yue & Hu,
+# Interspeech 2026; docs/LITERATURE.md §11.1): GNN-SLF with attention pooling over the pairs
+# (APFA) instead of the plain mean before G. Model: gnn_ssl/models/g2c_net.py.
+defaults:
+  - gnn_slf
+
+model:
+  name: g2c_slf
+  class: gnn_ssl.models.g2c_net.G2cNet
+  attention_dim: 256   # d; G2C-NET uses 512 (+27 % params on GNN-GCC), 256 keeps the 0e cap (<= parent + 15 %)

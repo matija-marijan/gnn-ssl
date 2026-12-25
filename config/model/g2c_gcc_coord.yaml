@@ -1,0 +1,14 @@
+# @package _global_
+# 0e wave 1 (DECISIONS 2026-12-25 "0e plan updated"): G2C-NET full, adapted: G2C-NET pooling
+# (g2c_gcc) + the coordinate loss of their CPE module (gnn_ssl/coordinate_loss.py).
+# Reported with argmax like every model; the soft-argmax read-out is a side number.
+defaults:
+  - g2c_gcc
+
+model:
+  name: g2c_gcc_coord
+
+targets:
+  loss_class: gnn_ssl.coordinate_loss.GridCoordinateLoss
+  coordinate_loss_weight: 10.0   # lambda, G2C-NET Eq. 11 (their best of 0 / 10 / 100, Table 4)
+  coordinate_window_radius: 2    # R: 5x5 window around the argmax, G2C-NET Eq. 9
