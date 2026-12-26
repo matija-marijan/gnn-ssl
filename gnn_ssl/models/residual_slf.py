@@ -31,6 +31,7 @@ class ResidualSlfNet(GnnSslNet):
         if self.output_target != "grid":
             raise ValueError("ResidualSlfNet needs targets.type: grid")
         self.n_cells = self.n_likelihood_grid_points_per_axis ** 2
+        self.slf_weight = 1.0   # fixed here; learned in residual_slf_v2.py
         last = self.relation_fusion_network.relation_fusion_network.layers[-1][0]
         nn.init.zeros_(last.weight)
         nn.init.zeros_(last.bias)
@@ -54,7 +55,7 @@ class ResidualSlfNet(GnnSslNet):
         low = slf_sum.min(dim=1, keepdim=True)[0]
         high = slf_sum.max(dim=1, keepdim=True)[0]
         base = (slf_sum - low) / (high - low).clamp(min=1e-8)
-        y = base + correction
+        y = self.slf_weight * base + correction
 
         batch_size = y.shape[0]
         n = self.n_likelihood_grid_points_per_axis
