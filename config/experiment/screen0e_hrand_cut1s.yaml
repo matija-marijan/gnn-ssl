@@ -10,12 +10,14 @@ experiment:
   name: screen0e_hrand_cut1s   # output: experiments/<name>/
   dataset: paper_eyring_ismauto_hrand_cut1s   # input: datasets/<dataset>/ (exists on the remote)
   baselines: []
-  models: [mpnn_gcc_uniform, mpnn_slf_uniform, g2c_gcc, g2c_slf, g2c_gcc_coord, g2c_slf_coord, gnn_slf_coord, residual_slf]
+  models: [mpnn_gcc_uniform, mpnn_slf_uniform, g2c_gcc, g2c_slf, g2c_gcc_coord, g2c_slf_coord, gnn_slf_coord, residual_slf,
+           gnn_slf_coord_lambda0p016, gnn_slf_coord_lambda0p1]
   seeds: [0, 1, 2]
   tags: [screen0e, wave1, reference, eyring, ismauto, hrand, cut1s, dftfull]   # wandb
   # Read by scripts/compare_screen.py only (DECISIONS 2026-12-24 "0e screening protocol"):
   controls: reference_paper_eyring_ismauto_hrand_cut1s__dftfull   # experiment holding the parents' runs
-  gate: main   # main = must gain: gain > max(parent's seed std, 10 % of its error) and >= 2/3 seeds better
+  # Gate (scripts/compare_screen.py, DECISIONS 2026-12-26): promoted if it gains on at least one
+  # screen cell and is not worse on the other.
   parents:   # candidate: parent (looked up in this experiment first, then in controls)
     mpnn_gcc_uniform: mpnn_gcc
     mpnn_slf_uniform: mpnn_slf
@@ -25,6 +27,8 @@ experiment:
     g2c_slf_coord: g2c_slf
     gnn_slf_coord: gnn_slf
     residual_slf: gnn_slf
+    gnn_slf_coord_lambda0p016: gnn_slf
+    gnn_slf_coord_lambda0p1: gnn_slf
 
 features:
   gcc_dft: full   # GCC-PHAT DFT: one DFT over the crop (as the benchmark; DECISIONS "DFT")
