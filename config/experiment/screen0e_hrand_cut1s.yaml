@@ -11,8 +11,9 @@ experiment:
   dataset: paper_eyring_ismauto_hrand_cut1s   # input: datasets/<dataset>/ (exists on the remote)
   baselines: []
   # Coordinate loss closed (DECISIONS 2026-12-28): its models are in config/model/archive/ and stay
-  # only under parents (reporting). residual_slf_v2 runs last: add queue 2 models before it.
-  models: [mpnn_gcc_uniform, mpnn_slf_uniform, g2c_gcc, g2c_slf, residual_slf, residual_slf_v2]
+  # only under parents (reporting). Second line: queue 2 (DECISIONS 2026-12-29 "queue 2 plan"), v2 last.
+  models: [mpnn_gcc_uniform, mpnn_slf_uniform, g2c_gcc, g2c_slf, residual_slf,
+           gnn_gcc_relgeo, mpnn_gcc_uniform_norelgeo, r1_gcc, r2_gcc, r1_slf, r2_slf, residual_slf_v2]
   seeds: [0, 1, 2]
   tags: [screen0e, wave1, reference, eyring, ismauto, hrand, cut1s, dftfull]   # wandb
   # Read by scripts/compare_screen.py only (DECISIONS 2026-12-24 "0e screening protocol"):
@@ -28,6 +29,12 @@ experiment:
     g2c_slf_coord: g2c_slf
     gnn_slf_coord: gnn_slf
     residual_slf: gnn_slf
+    gnn_gcc_relgeo: gnn_gcc
+    mpnn_gcc_uniform_norelgeo: mpnn_gcc_uniform
+    r1_gcc: gnn_gcc
+    r2_gcc: gnn_gcc
+    r1_slf: gnn_slf
+    r2_slf: gnn_slf
     residual_slf_v2: gnn_slf
     gnn_slf_coord_lambda0p016: gnn_slf
     gnn_slf_coord_lambda0p1: gnn_slf

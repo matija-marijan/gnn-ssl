@@ -1,0 +1,10 @@
+# @package _global_
+# 0e wave 1, queue 2 (DECISIONS 2026-12-29 "queue 2 plan"): GNN-GCC whose F also gets MPNN's relative
+# geometry (unit vector + log distance between the two mics). Is MPNN-GCC's gain on hrand only these
+# inputs? Model: gnn_ssl/models/gnn_relgeo.py. +0.1 % parameters.
+defaults:
+  - gnn_gcc
+
+model:
+  name: gnn_gcc_relgeo
+  class: gnn_ssl.models.gnn_relgeo.GnnRelativeGeometryNet

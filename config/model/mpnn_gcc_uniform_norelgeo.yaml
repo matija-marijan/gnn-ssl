@@ -1,0 +1,10 @@
+# @package _global_
+# 0e wave 1, queue 2 (DECISIONS 2026-12-29 "queue 2 plan"): MPNN-GCC (uniform weights) whose edge
+# encoder does not get the relative geometry. Does the message passing help without it?
+# Model: gnn_ssl/models/mpnn_norelgeo.py. 512 parameters fewer.
+defaults:
+  - mpnn_gcc_uniform
+
+model:
+  name: mpnn_gcc_uniform_norelgeo
+  class: gnn_ssl.models.mpnn_norelgeo.MpnnNoRelativeGeometryNet

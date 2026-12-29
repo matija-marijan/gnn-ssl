@@ -1,0 +1,12 @@
+# @package _global_
+# 0e wave 1, queue 2 (DECISIONS 2026-12-29 "queue 2 plan"): R1 = GNN-SLF + one plain message-passing
+# round: each mic averages its pairs' embeddings, each pair is updated with its two mics' averages.
+# Model: gnn_ssl/models/relation_mp.py.
+defaults:
+  - gnn_slf
+
+model:
+  name: r1_slf
+  class: gnn_ssl.models.relation_mp.R1Net
+  mp_dim: 128             # keeps the 0e cap (<= parent + 15 % parameters)
+  skip_connection: true   # e' = e + update; false = "raw", a possible later ablation
