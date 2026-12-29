@@ -1,7 +1,8 @@
 # @package _global_
 # Residual SLF v2 (DECISIONS 2026-12-26): residual SLF with a learned scalar weight on the SLF map
 # instead of 1. Model: gnn_ssl/models/residual_slf_v2.py. GNN-SLF's parameters + 1.
-# Not in the screen YAMLs: the L1 map loss is expected to push the weight to ~0 (= GNN-SLF).
+# In the screen YAMLs since 2026-12-29 (runs last): does the L1 map loss push the weight to ~0
+# (= GNN-SLF), as the check on saved grids predicts, or does it settle in between?
 defaults:
   - residual_slf
 
