@@ -1,0 +1,11 @@
+# @package _global_
+# 0e wave 1, queue 3 (DECISIONS 2026-12-30 "queue 3 written"): array_agnostic_ssl_slf without its
+# Transformer, nothing else changed: a node-based GNN without a relation network (node = mic
+# coordinates, messages from GNN-SLF's pair features, mean over the mics).
+# Model: gnn_ssl/models/array_agnostic_ssl.py.
+defaults:
+  - array_agnostic_ssl_slf
+
+model:
+  name: array_agnostic_ssl_notransformer_slf
+  attention_layers: 0

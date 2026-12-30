@@ -1,0 +1,12 @@
+# @package _global_
+# 0e wave 1, queue 3 (DECISIONS 2026-12-30 "queue 3 written"): MicGraphNet, adapted (Jeong et al. 2026;
+# docs/LITERATURE.md §11): 6 rounds in which GNN-GCC's pair features and the mic states update each
+# other, then the mean over the pairs and G. Model: gnn_ssl/models/micgraphnet.py. Sizes = the preprint's.
+defaults:
+  - gnn_gcc
+
+model:
+  name: micgraphnet_gcc
+  class: gnn_ssl.models.micgraphnet.MicGraphNet
+  mp_dim: 128
+  mp_layers: 6

@@ -1,0 +1,18 @@
+# @package _global_
+# 0e wave 1, queue 3 (DECISIONS 2026-12-30 "queue 3 written"): Zaid et al. 2026, adapted (Forum
+# Acusticum 2026; docs/LITERATURE.md §11): node = mic coordinates, messages computed from GNN-GCC's
+# pair features, Transformer over the mics, mean over the mics. No relation network.
+# Model: gnn_ssl/models/array_agnostic_ssl.py. Sizes and dropout = the authors'
+# configs/exp2_variable32-64.yaml.
+defaults:
+  - gnn_gcc
+
+model:
+  name: array_agnostic_ssl_gcc
+  class: gnn_ssl.models.array_agnostic_ssl.ArrayAgnosticSslNet
+  mp_dim: 64
+  mp_layers: 4
+  attention_layers: 6
+  attention_heads: 8
+  head_dim: 256
+  dropout_rate: 0.1   # part of the published design; every other model here uses 0
