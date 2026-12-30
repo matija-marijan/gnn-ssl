@@ -1,0 +1,10 @@
+# @package _global_
+# 0e control (DECISIONS 2026-12-30 "MPNN-GCC controls"): MPNN-GCC without its 2 GCN layers (and their
+# LayerNorms). Is the per-mic average of the encoded pairs enough? Model: gnn_ssl/models/mpnn_controls.py.
+# 33,536 parameters fewer (-1.4 %).
+defaults:
+  - mpnn_gcc_uniform
+
+model:
+  name: mpnn_gcc_uniform_nogcn
+  class: gnn_ssl.models.mpnn_controls.MpnnNoGcnNet

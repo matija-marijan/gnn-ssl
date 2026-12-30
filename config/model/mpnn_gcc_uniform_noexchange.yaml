@@ -1,0 +1,10 @@
+# @package _global_
+# 0e control (DECISIONS 2026-12-30 "MPNN-GCC controls"): MPNN-GCC (uniform weights) whose branch never
+# mixes pairs or microphones; same layers and parameters. Is the exchange between microphones what helps
+# on hrand, or just the extra layers? Model: gnn_ssl/models/mpnn_controls.py.
+defaults:
+  - mpnn_gcc_uniform
+
+model:
+  name: mpnn_gcc_uniform_noexchange
+  class: gnn_ssl.models.mpnn_controls.MpnnNoExchangeNet

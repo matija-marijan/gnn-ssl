@@ -1,0 +1,10 @@
+# @package _global_
+# 0e control (DECISIONS 2026-12-30 "MPNN-GCC controls"): GNN-GCC with dropout 0.1, the rate of
+# array-agnostic-ssl. Does ordinary regularisation give MPNN-GCC's hrand gain? The repo's switch puts
+# it after the first layer of F and of G (base/mlp.py). Same parameters.
+defaults:
+  - gnn_gcc
+
+model:
+  name: gnn_gcc_dropout0p1
+  dropout_rate: 0.1
