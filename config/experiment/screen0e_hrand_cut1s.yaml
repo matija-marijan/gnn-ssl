@@ -12,8 +12,14 @@ experiment:
   baselines: []
   # Coordinate loss closed (DECISIONS 2026-12-28): its models are in config/model/archive/ and stay
   # only under parents (reporting). Second line: queue 2 (DECISIONS 2026-12-29 "queue 2 plan"), v2 last.
+  # Third line: controls for MPNN-GCC's gain, this cell only (DECISIONS 2026-12-30 "MPNN-GCC controls").
+  # Fourth and fifth line: queue 3, published designs, run whatever the gate says (DECISIONS
+  # 2026-12-30 "queue 3 written").
   models: [mpnn_gcc_uniform, mpnn_slf_uniform, g2c_gcc, g2c_slf, residual_slf,
-           gnn_gcc_relgeo, mpnn_gcc_uniform_norelgeo, r1_gcc, r2_gcc, r1_slf, r2_slf, residual_slf_v2]
+           gnn_gcc_relgeo, mpnn_gcc_uniform_norelgeo, r1_gcc, r2_gcc, r1_slf, r2_slf, residual_slf_v2,
+           mpnn_gcc_uniform_noexchange, mpnn_gcc_uniform_nogcn, gnn_gcc_dropout0p1,
+           array_agnostic_ssl_gcc, array_agnostic_ssl_notransformer_gcc, micgraphnet_gcc,
+           array_agnostic_ssl_slf, array_agnostic_ssl_notransformer_slf, micgraphnet_slf]
   seeds: [0, 1, 2]
   tags: [screen0e, wave1, reference, eyring, ismauto, hrand, cut1s, dftfull]   # wandb
   # Read by scripts/compare_screen.py only (DECISIONS 2026-12-24 "0e screening protocol"):
@@ -36,6 +42,15 @@ experiment:
     r1_slf: gnn_slf
     r2_slf: gnn_slf
     residual_slf_v2: gnn_slf
+    mpnn_gcc_uniform_noexchange: mpnn_gcc_uniform
+    mpnn_gcc_uniform_nogcn: mpnn_gcc_uniform
+    gnn_gcc_dropout0p1: gnn_gcc
+    array_agnostic_ssl_gcc: gnn_gcc
+    array_agnostic_ssl_notransformer_gcc: array_agnostic_ssl_gcc
+    micgraphnet_gcc: gnn_gcc
+    array_agnostic_ssl_slf: gnn_slf
+    array_agnostic_ssl_notransformer_slf: array_agnostic_ssl_slf
+    micgraphnet_slf: gnn_slf
     gnn_slf_coord_lambda0p016: gnn_slf
     gnn_slf_coord_lambda0p1: gnn_slf
 
