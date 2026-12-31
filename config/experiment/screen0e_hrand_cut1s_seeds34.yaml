@@ -1,5 +1,5 @@
 # @package _global_
-# 0e architecture screen: seeds 3 and 4 of the unclear no-GCN control and of the two best GCC models
+# 0e architecture screen: seeds 3 and 4 (no-GCN and no-exchange controls, MPNN baselines, literature models)
 # (DECISIONS 2026-12-31 "seeds 3 and 4"). Same settings as screen0e_hrand_cut1s and the same
 # experiment.name, so the runs land in experiments/screen0e_hrand_cut1s/ next to seeds 0-2 and
 # scripts/compare_screen.py screen0e_hrand_cut1s picks them up.
@@ -10,7 +10,10 @@ experiment:
   baselines: []
   # Second line: no-exchange control and MPNN-SLF baseline (DECISIONS 2026-12-31 "seeds 3 and 4, second batch")
   models: [mpnn_gcc_uniform_nogcn, array_agnostic_ssl_gcc, mpnn_gcc_uniform,
-           mpnn_gcc_uniform_noexchange, mpnn_slf_uniform]
+           mpnn_gcc_uniform_noexchange, mpnn_slf_uniform,
+           # Literature models (DECISIONS 2026-12-31 "seeds 3 and 4, literature models")
+           array_agnostic_ssl_slf, array_agnostic_ssl_notransformer_gcc, array_agnostic_ssl_notransformer_slf,
+           micgraphnet_gcc, micgraphnet_slf, g2c_gcc, g2c_slf, g2c_slf_coord_lambda0p016]
   seeds: [3, 4]
   tags: [screen0e, wave1, reference, eyring, ismauto, hrand, cut1s, dftfull]   # wandb
 
