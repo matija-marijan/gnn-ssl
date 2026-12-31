@@ -8,7 +8,9 @@ experiment:
   name: screen0e_hrand_cut1s   # output: experiments/<name>/ (the screen's folder, on purpose)
   dataset: paper_eyring_ismauto_hrand_cut1s   # input: datasets/<dataset>/ (exists on the remote)
   baselines: []
-  models: [mpnn_gcc_uniform_nogcn, array_agnostic_ssl_gcc, mpnn_gcc_uniform]
+  # Second line: no-exchange control and MPNN-SLF baseline (DECISIONS 2026-12-31 "seeds 3 and 4, second batch")
+  models: [mpnn_gcc_uniform_nogcn, array_agnostic_ssl_gcc, mpnn_gcc_uniform,
+           mpnn_gcc_uniform_noexchange, mpnn_slf_uniform]
   seeds: [3, 4]
   tags: [screen0e, wave1, reference, eyring, ismauto, hrand, cut1s, dftfull]   # wandb
 

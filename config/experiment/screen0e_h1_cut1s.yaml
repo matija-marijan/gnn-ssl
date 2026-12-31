@@ -13,11 +13,13 @@ experiment:
   # Coordinate loss closed (DECISIONS 2026-12-28): its models are in config/model/archive/ and stay
   # only under parents (reporting). Second line: queue 2 (DECISIONS 2026-12-29 "queue 2 plan"), v2 last.
   # Third and fourth line: queue 3, published designs, run whatever the gate says (DECISIONS
-  # 2026-12-30 "queue 3 written").
+  # 2026-12-30 "queue 3 written"). Last line: G2C-NET full with its lambda rescaled to our loss
+  # (DECISIONS 2026-12-31 "G2C-NET full"), a reference model, run whatever the gate says.
   models: [mpnn_gcc_uniform, mpnn_slf_uniform, g2c_gcc, g2c_slf, residual_slf,
            gnn_gcc_relgeo, mpnn_gcc_uniform_norelgeo, r1_gcc, r2_gcc, r1_slf, r2_slf, residual_slf_v2,
            array_agnostic_ssl_gcc, array_agnostic_ssl_notransformer_gcc, micgraphnet_gcc,
-           array_agnostic_ssl_slf, array_agnostic_ssl_notransformer_slf, micgraphnet_slf]
+           array_agnostic_ssl_slf, array_agnostic_ssl_notransformer_slf, micgraphnet_slf,
+           g2c_slf_coord_lambda0p016]
   seeds: [0, 1, 2]
   tags: [screen0e, wave1, reference, eyring, ismauto, h1, cut1s, dftfull]   # wandb
   # Read by scripts/compare_screen.py only (DECISIONS 2026-12-24 "0e screening protocol"):
@@ -31,6 +33,7 @@ experiment:
     g2c_slf: gnn_slf
     g2c_gcc_coord: g2c_gcc
     g2c_slf_coord: g2c_slf
+    g2c_slf_coord_lambda0p016: g2c_slf
     gnn_slf_coord: gnn_slf
     residual_slf: gnn_slf
     gnn_gcc_relgeo: gnn_gcc

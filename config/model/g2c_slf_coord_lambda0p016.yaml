@@ -1,0 +1,16 @@
+# @package _global_
+# G2C-NET full (SLF), adapted (Yue & Hu, Interspeech 2026; docs/LITERATURE.md §11.1): attention
+# pooling (g2c_slf) + the coordinate loss of their CPE module (gnn_ssl/coordinate_loss.py), with
+# their lambda = 10 rescaled to our loss: their map loss is most likely summed over the 625 cells,
+# ours is the per-cell mean, so 10 / 625 = 0.016 (DECISIONS 2026-12-30 "reference repos cloned",
+# 2026-12-31 "G2C-NET full"). Reported with argmax like every model.
+defaults:
+  - g2c_slf
+
+model:
+  name: g2c_slf_coord_lambda0p016
+
+targets:
+  loss_class: gnn_ssl.coordinate_loss.GridCoordinateLoss
+  coordinate_loss_weight: 0.016   # lambda, G2C-NET Eq. 11 (10, their best of 0 / 1 / 10 / 100), rescaled
+  coordinate_window_radius: 2     # R: 5x5 window around the argmax, G2C-NET Eq. 9
