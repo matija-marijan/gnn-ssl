@@ -1,8 +1,7 @@
-# Dataset paper_eyring_ismauto_h1_cut1s_unseenmics: test sets with 3 and 8 microphones, counts that are neither
-# trained on nor in the paper's test sets (generalisation test; DECISIONS 2026-12-31 "unseen microphone
-# counts"). Settings identical to sydra_paper_eyring_ismauto_h1_cut1s.yaml except the generation block and random_seed: 1.
+# Dataset paper_eyring_ismauto_h1_cut1s_unseenmics: test sets with 3, 4, 6 and 8 microphones, counts that are not
+# trained on, in rooms that are not in the training set (DECISIONS 2026-12-31 "unseen microphone counts"). Settings identical to sydra_paper_eyring_ismauto_h1_cut1s.yaml except the generation block and random_seed: 1.
 # Seed 1 because SYDRA draws each sample from (seed, index): seed 0 would repeat the rooms and RT60s of
-# the training samples. Scored with config/evaluate_unseenmics.yaml.
+# the training samples, as test_4m / test_6m of the base dataset do. Scored with config/evaluate_unseenmics.yaml.
 # Used with per-run overrides: dataset_dir, n_samples, mics.n_mics,
 # sources.speech_signals_dir (VCTK root, set by scripts/run.py from VCTK_SRC).
 #
@@ -24,6 +23,8 @@ n_samples: ???
 # One SYDRA run per entry (scripts/run.py); split ranges end-exclusive. 2,500 samples, as the other test sets.
 generation:
   - {n_mics: 3, n_samples: 2500, splits: {test_3m: [0, 2500]}}
+  - {n_mics: 4, n_samples: 2500, splits: {test_4m: [0, 2500]}}
+  - {n_mics: 6, n_samples: 2500, splits: {test_6m: [0, 2500]}}
   - {n_mics: 8, n_samples: 2500, splits: {test_8m: [0, 2500]}}
 
 mics:

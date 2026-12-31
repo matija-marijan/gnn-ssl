@@ -1,4 +1,4 @@
-# Unseen microphone counts: evaluate.yaml scored on test_3m / test_8m of datasets/<dataset>_unseenmics
+# Unseen microphone counts: evaluate.yaml scored on test_3m, 4m, 6m, 8m of datasets/<dataset>_unseenmics
 # (config/sydra/sydra_<dataset>_unseenmics.yaml; DECISIONS 2026-12-31 "unseen microphone counts").
 # Report only, never for choosing models or hyperparameters:
 #   python evaluate.py --config-name evaluate_unseenmics +experiment=<name> model=<model> training.seed=<s> evaluation.save_grids=false
@@ -15,11 +15,13 @@ hydra:
     dir: ${evaluation.output_dir}/eval_unseenmics/${evaluation.run_name}
 
 evaluation:
-  evaluate_on: [test_3m, test_8m]
+  evaluate_on: [test_3m, test_4m, test_6m, test_8m]
   batch_size: 16   # 8 mics = 28 pairs (7 mics: 21); smaller batch for GPU memory, does not change the results
   per_sample_csv: ${hydra:runtime.cwd}/${evaluation.output_dir}/per_sample_unseenmics/${evaluation.csv_name}.csv
 
 inputs_eval:
-  dataset_paths:   # added to test_4m..7m of evaluate.yaml, which evaluate_on skips
+  dataset_paths:   # test_5m, test_7m stay those of evaluate.yaml; evaluate_on skips them
     test_3m: ${paths.data}_unseenmics/test_3m
+    test_4m: ${paths.data}_unseenmics/test_4m   # new rooms, not test_4m of the base dataset
+    test_6m: ${paths.data}_unseenmics/test_6m
     test_8m: ${paths.data}_unseenmics/test_8m
