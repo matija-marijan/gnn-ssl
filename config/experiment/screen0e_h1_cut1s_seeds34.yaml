@@ -1,0 +1,19 @@
+# @package _global_
+# 0e architecture screen: seeds 3 and 4 of the two best GCC models
+# (DECISIONS 2026-12-31 "seeds 3 and 4"). Same settings as screen0e_h1_cut1s and the same
+# experiment.name, so the runs land in experiments/screen0e_h1_cut1s/ next to seeds 0-2 and
+# scripts/compare_screen.py screen0e_h1_cut1s picks them up.
+# Run: python scripts/run.py screen0e_h1_cut1s_seeds34 --stages neural
+experiment:
+  name: screen0e_h1_cut1s   # output: experiments/<name>/ (the screen's folder, on purpose)
+  dataset: paper_eyring_ismauto_h1_cut1s   # input: datasets/<dataset>/ (exists on the remote)
+  baselines: []
+  models: [array_agnostic_ssl_gcc, mpnn_gcc_uniform]
+  seeds: [3, 4]
+  tags: [screen0e, wave1, reference, eyring, ismauto, h1, cut1s, dftfull]   # wandb
+
+features:
+  gcc_dft: full   # as screen0e_h1_cut1s
+
+evaluation:
+  save_grids: true   # as screen0e_h1_cut1s; validation evals pass evaluation.save_grids=false
