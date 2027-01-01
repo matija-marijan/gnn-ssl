@@ -13,7 +13,9 @@ experiment:
            mpnn_gcc_uniform_noexchange, mpnn_slf_uniform,
            # Literature models (DECISIONS 2026-12-31 "seeds 3 and 4, literature models")
            array_agnostic_ssl_slf, array_agnostic_ssl_notransformer_gcc, array_agnostic_ssl_notransformer_slf,
-           micgraphnet_gcc, micgraphnet_slf, g2c_gcc, g2c_slf, g2c_slf_coord_lambda0p016]
+           micgraphnet_gcc, micgraphnet_slf, g2c_gcc, g2c_slf, g2c_slf_coord_lambda0p016,
+           # Ladder rung: relation network + relative geometry (DECISIONS 2027-01-01 "ladder")
+           gnn_gcc_relgeo]
   seeds: [3, 4]
   tags: [screen0e, wave1, reference, eyring, ismauto, hrand, cut1s, dftfull]   # wandb
 

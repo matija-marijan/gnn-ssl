@@ -1,0 +1,10 @@
+# @package _global_
+# 0e wave 2 (DECISIONS 2027-01-01 "wave 2"): R2 with 2 message-passing rounds instead of 1, same weights in
+# every round, so the parameter count is R2's. Model: gnn_ssl/models/relation_mp_rounds.py.
+defaults:
+  - r2_gcc
+
+model:
+  name: r2_gcc_rounds2
+  class: gnn_ssl.models.relation_mp_rounds.R2RoundsNet
+  mp_rounds: 2

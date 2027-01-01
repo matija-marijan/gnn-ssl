@@ -1,0 +1,9 @@
+# @package _global_
+# 0e wave 2 (DECISIONS 2027-01-01 "wave 2"): R3, control: per-mic averages of the raw pair features, then 2 stock
+# GCN layers (uniform weights), no pair network F. Model: gnn_ssl/models/relation_mp_rounds.py.
+defaults:
+  - gnn_gcc
+
+model:
+  name: r3_gcc
+  class: gnn_ssl.models.relation_mp_rounds.R3Net

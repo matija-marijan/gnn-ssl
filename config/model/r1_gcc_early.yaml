@@ -1,0 +1,11 @@
+# @package _global_
+# 0e wave 2 (DECISIONS 2027-01-01 "wave 2"), placement test: R1 whose per-mic averages go into F together
+# with the raw pair (as in MPNN-GCC) instead of updating the pair after F.
+# Model: gnn_ssl/models/relation_mp_early.py.
+defaults:
+  - gnn_gcc
+
+model:
+  name: r1_gcc_early
+  class: gnn_ssl.models.relation_mp_early.R1EarlyNet
+  mp_dim: 128   # as R1

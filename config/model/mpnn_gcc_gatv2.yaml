@@ -1,0 +1,11 @@
+# @package _global_
+# 0e wave 2 (DECISIONS 2027-01-01 "wave 2"): MPNN-GCC (uniform weights) with GATv2 attention instead of its 2 GCN
+# layers: each mic weights the others from the signal. Model: gnn_ssl/models/mpnn_attention.py.
+defaults:
+  - mpnn_gcc_uniform
+
+model:
+  name: mpnn_gcc_gatv2
+  class: gnn_ssl.models.mpnn_attention.MpnnAttentionNet
+  attention: gatv2
+  attention_heads: 4   # 4 x 32 = the 128 features of the GCN layers

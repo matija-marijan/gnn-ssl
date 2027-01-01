@@ -21,7 +21,9 @@ experiment:
            mpnn_gcc_uniform_noexchange, mpnn_gcc_uniform_nogcn, gnn_gcc_dropout0p1,
            array_agnostic_ssl_gcc, array_agnostic_ssl_notransformer_gcc, micgraphnet_gcc,
            array_agnostic_ssl_slf, array_agnostic_ssl_notransformer_slf, micgraphnet_slf,
-           g2c_slf_coord_lambda0p016]
+           g2c_slf_coord_lambda0p016,
+           # Wave 2, GCC only (DECISIONS 2027-01-01 "wave 2")
+           r1_gcc_early, r2_gcc_rounds2, r2_gcc_rounds3, r3_gcc, mpnn_gcc_gatv2, mpnn_gcc_transformer]
   seeds: [0, 1, 2]
   tags: [screen0e, wave1, reference, eyring, ismauto, hrand, cut1s, dftfull]   # wandb
   # Read by scripts/compare_screen.py only (DECISIONS 2026-12-24 "0e screening protocol"):
@@ -42,6 +44,12 @@ experiment:
     mpnn_gcc_uniform_norelgeo: mpnn_gcc_uniform
     r1_gcc: gnn_gcc
     r2_gcc: gnn_gcc
+    r1_gcc_early: r1_gcc
+    r2_gcc_rounds2: r2_gcc
+    r2_gcc_rounds3: r2_gcc
+    r3_gcc: gnn_gcc
+    mpnn_gcc_gatv2: mpnn_gcc_uniform
+    mpnn_gcc_transformer: mpnn_gcc_uniform
     r1_slf: gnn_slf
     r2_slf: gnn_slf
     residual_slf_v2: gnn_slf
