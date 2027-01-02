@@ -1,5 +1,5 @@
 # @package _global_
-# 0e architecture screen: seeds 3 and 4 (no-GCN and no-exchange controls, MPNN baselines, literature models)
+# 0e architecture screen: seeds 3 and 4 (no-GCN and no-exchange controls, MPNN baselines, literature models, attention models)
 # (DECISIONS 2026-12-31 "seeds 3 and 4"). Same settings as screen0e_hrand_cut1s and the same
 # experiment.name, so the runs land in experiments/screen0e_hrand_cut1s/ next to seeds 0-2 and
 # scripts/compare_screen.py screen0e_hrand_cut1s picks them up.
@@ -15,7 +15,9 @@ experiment:
            array_agnostic_ssl_slf, array_agnostic_ssl_notransformer_gcc, array_agnostic_ssl_notransformer_slf,
            micgraphnet_gcc, micgraphnet_slf, g2c_gcc, g2c_slf, g2c_slf_coord_lambda0p016,
            # Ladder rung: relation network + relative geometry (DECISIONS 2027-01-01 "ladder")
-           gnn_gcc_relgeo]
+           gnn_gcc_relgeo,
+           # Attention inside MPNN-GCC (DECISIONS 2027-01-02 "seeds 3 and 4, attention models")
+           mpnn_gcc_transformer, mpnn_gcc_gatv2]
   seeds: [3, 4]
   tags: [screen0e, wave1, reference, eyring, ismauto, hrand, cut1s, dftfull]   # wandb
 
