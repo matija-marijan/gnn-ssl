@@ -39,23 +39,29 @@ class ContextPairwiseRelationNetwork(PairwiseRelationNetwork):
         super().__init__(None, n_output, ContextHook(hook, dim), **kwargs)
         self.encoder = encoder
 
+    def encode(self, x, pairs):
+        """What the microphones average; relation_mp_early_both.py changes only this."""
+        return self.encoder(pairs)
+
     def forward(self, x):
         n_mics = x[self.signal_key].shape[1]
         pairs = torch.stack([self.on_start_hook(x, i, j)
                              for i in range(n_mics) for j in range(i + 1, n_mics)], dim=1)
         first, second = pair_incidence(n_mics, pairs)
-        h = (first + second) @ self.encoder(pairs) / (n_mics - 1)   # (batch, n_mics, dim)
+        h = (first + second) @ self.encode(x, pairs) / (n_mics - 1)   # (batch, n_mics, dim)
         x[self.signal_key] = self.pairwise_relation_network(
             torch.cat([pairs, first.T @ h, second.T @ h], dim=-1))
         return x
 
 
 class R1EarlyNet(GnnSslNet):
+    relation_network_class = ContextPairwiseRelationNetwork
+
     def __init__(self, config, **kwargs):
         super().__init__(config, **kwargs)
         c, dim = self.config, int(self.config["mp_dim"])
         hook = self.pairwise_relation_network.on_start_hook
-        self.pairwise_relation_network = ContextPairwiseRelationNetwork(
+        self.pairwise_relation_network = self.relation_network_class(
             hook, MLP(hook.n_output, dim, dim, 3, c["activation"], c["activation"]), dim, self.n_pairwise_features,
             activation=c["activation"], output_activation=None, init_layers=c["init_layers"],
             batch_norm=c["batch_norm"], dropout_rate=c["dropout_rate"], n_layers=c["n_layers"], signal_key=SIGNAL_KEY,

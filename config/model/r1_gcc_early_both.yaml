@@ -1,0 +1,9 @@
+# @package _global_
+# 0e, pair-order test (DECISIONS 2027-01-02 "R1 early with both pair orders"): R1 early whose per-mic averages
+# hold both orders of every pair (i, j) and (j, i), as MPNN-GCC's do. Model: gnn_ssl/models/relation_mp_early_both.py.
+defaults:
+  - r1_gcc_early
+
+model:
+  name: r1_gcc_early_both
+  class: gnn_ssl.models.relation_mp_early_both.R1EarlyBothNet
